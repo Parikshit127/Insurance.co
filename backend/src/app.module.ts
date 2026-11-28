@@ -36,6 +36,7 @@ import { IdentityModule } from './modules/identity/identity.module';
 import { ConsentModule } from './modules/consent/consent.module';
 import { AuditModule } from './modules/audit/audit.module';
 import { IntegrationsModule } from './modules/integrations/integrations.module';
+import { PatientsModule } from './modules/patients/patients.module';
 
 @Module({
   imports: [
@@ -70,6 +71,7 @@ import { IntegrationsModule } from './modules/integrations/integrations.module';
     ConsentModule,
     AuditModule,
     IntegrationsModule,
+    PatientsModule,
   ],
   providers: [
     // Cross-cutting guards, interceptors, filters per §3.5

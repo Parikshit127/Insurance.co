@@ -2,12 +2,28 @@
 
 import { useQuery, useMutation, useQueryClient } from '@tanstack/react-query';
 import { apiClient } from '@/lib/api-client';
-import type { CaseSummary, CreateCaseInput, TransitionCaseInput, WorkQueueResponse } from '@insurance-os/contracts';
+import type { CaseSummary, CreateCaseInput, TransitionCaseInput, WorkQueueResponse, PortfolioSummary } from '@insurance-os/contracts';
 
 export function useWorkQueue() {
   return useQuery<WorkQueueResponse>({
     queryKey: ['cases', 'work-queue'],
     queryFn: () => apiClient<WorkQueueResponse>('/v1/cases/work-queue'),
+  });
+}
+
+export function usePortfolioSummary() {
+  return useQuery<PortfolioSummary>({
+    queryKey: ['cases', 'summary'],
+    queryFn: () => apiClient<PortfolioSummary>('/v1/cases/summary'),
+  });
+}
+
+/** Up to 200 cases matching a search over case number, patient name and UHID. */
+export function useCaseSearch(search: string) {
+  const term = search.trim();
+  return useQuery<CaseSummary[]>({
+    queryKey: ['cases', 'search', term],
+    queryFn: () => apiClient<CaseSummary[]>(`/v1/cases?limit=200${term ? `&search=${encodeURIComponent(term)}` : ''}`),
   });
 }
 

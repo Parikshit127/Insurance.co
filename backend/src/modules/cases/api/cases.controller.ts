@@ -25,6 +25,12 @@ export class CasesController {
     return this.cases.create(dto, ctx);
   }
 
+  @Get('summary')
+  @RequirePermission('case:read')
+  summary(@Ctx() ctx: RequestContext) {
+    return this.cases.summary(ctx);
+  }
+
   @Get('work-queue')
   @RequirePermission('case:read')
   workQueue(@Ctx() ctx: RequestContext) {

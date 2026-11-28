@@ -2,6 +2,7 @@ import { redirect } from 'next/navigation';
 import { getCurrentUserServer } from '@/lib/auth';
 import { portalForRole } from '@/lib/portals';
 import { PortalShell } from '@/components/shared/PortalShell';
+import { HospitalNav } from '@/features/intake/components/HospitalNav';
 
 export default async function HospitalLayout({ children }: { children: React.ReactNode }) {
   const user = await getCurrentUserServer();
@@ -12,6 +13,7 @@ export default async function HospitalLayout({ children }: { children: React.Rea
 
   return (
     <PortalShell code="H1" title="Hospital Portal">
+      <HospitalNav />
       {children}
     </PortalShell>
   );

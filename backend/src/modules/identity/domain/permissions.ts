@@ -45,6 +45,14 @@ export const PERMISSIONS = [
   'intake:create',
   'document:upload',
   'document:read',
+  'patient:create',
+  'patient:read',
+  'preauth:request',
+  'preauth:record_response',
+  'query:raise',
+  'query:read',
+  'query:respond',
+  'claim:request',
 ] as const;
 export type Permission = (typeof PERMISSIONS)[number];
 
@@ -76,18 +84,24 @@ export const ROLE_PERMISSIONS: Record<RoleKey, Permission[]> = {
   PAYER_COORDINATOR: [],
   // The hospital's side: open a request, upload against it, follow its status.
   // No transition, no submission — processing the case is ours.
-  HOSPITAL_COORDINATOR: ['intake:create', 'case:read', 'document:upload', 'document:read'],
+  HOSPITAL_COORDINATOR: [
+    'intake:create', 'case:read', 'document:upload', 'document:read',
+    'patient:create', 'patient:read', 'preauth:request', 'preauth:read',
+    'query:read', 'query:respond', 'claim:request',
+  ],
   // Our side. Granted per hospital the executive is assigned to.
   OPS_EXECUTIVE: [
     'case:create', 'case:read', 'case:transition',
     'eligibility:create', 'eligibility:read',
     'preauth:submit', 'preauth:read',
     'intake:create', 'document:upload', 'document:read',
+    'patient:read', 'preauth:record_response', 'query:raise', 'query:read', 'query:respond',
   ],
   OPS_LEAD: [
     'case:create', 'case:read', 'case:transition',
     'eligibility:create', 'eligibility:read',
     'preauth:submit', 'preauth:read',
     'intake:create', 'document:upload', 'document:read',
+    'patient:read', 'preauth:record_response', 'query:raise', 'query:read', 'query:respond',
   ],
 };

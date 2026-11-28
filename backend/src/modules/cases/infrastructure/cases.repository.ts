@@ -8,7 +8,9 @@ export const CASE_SUMMARY_INCLUDE = {
   patient: { select: { id: true, fullName: true, uhid: true } },
   payer: { select: { id: true, name: true, type: true } },
   facility: { select: { id: true, name: true } },
-} as const;
+  // Queries still waiting on an answer — what puts a case in "action needed".
+  _count: { select: { payerQueries: { where: { state: { in: ['OPEN', 'IN_PROGRESS'] } } } } },
+} satisfies Prisma.InsuranceCaseInclude;
 
 export type CaseWithSummary = Prisma.InsuranceCaseGetPayload<{
   include: typeof CASE_SUMMARY_INCLUDE;
@@ -61,6 +63,43 @@ export class CasesRepository {
     return tx.caseNote.create({ data });
   }
 
+  update(tx: Tx, id: string, data: Prisma.InsuranceCaseUncheckedUpdateInput): Promise<CaseWithSummary> {
+    return tx.insuranceCase.update({ where: { id }, data, include: CASE_SUMMARY_INCLUDE });
+  }
+
+  listWithOpenQueries(tx: Tx): Promise<CaseWithSummary[]> {
+    return tx.insuranceCase.findMany({
+      where: { payerQueries: { some: { state: { in: ['OPEN', 'IN_PROGRESS'] } } } },
+      include: CASE_SUMMARY_INCLUDE,
+      orderBy: { openedAt: 'asc' },
+      take: 50,
+    });
+  }
+
+  countOpenQueries(tx: Tx): Promise<number> {
+    return tx.payerQuery.count({ where: { state: { in: ['OPEN', 'IN_PROGRESS'] } } });
+  }
+
+  /** Counts and sums per (state, payer) — the database does the arithmetic, not the API. */
+  totalsByStateAndPayer(tx: Tx) {
+    return tx.insuranceCase.groupBy({
+      by: ['state', 'payerId'],
+      _count: { _all: true },
+      _sum: { estimatedAmount: true, approvedAmount: true, finalBillAmount: true, settledAmount: true },
+    });
+  }
+
+  openedSince(tx: Tx, since: Date) {
+    return tx.insuranceCase.findMany({
+      where: { openedAt: { gte: since } },
+      select: { openedAt: true, estimatedAmount: true, approvedAmount: true, finalBillAmount: true, settledAmount: true },
+    });
+  }
+
+  payerNames(tx: Tx, ids: string[]) {
+    return tx.payer.findMany({ where: { id: { in: ids } }, select: { id: true, name: true } });
+  }
+
   // Payer is a global master table — no facility_id, not subject to RLS.
   findActivePayer(tx: Tx, id: string) {
     return tx.payer.findFirst({ where: { id, isActive: true } });
@@ -103,6 +142,14 @@ export class CasesRepository {
       where: {
         state: q.state ? { in: q.state } : undefined,
         payerId: q.payerId ? { in: q.payerId } : undefined,
+        patientId: q.patientId,
+        OR: q.search
+          ? [
+              { caseNumber: { contains: q.search, mode: 'insensitive' } },
+              { patient: { fullName: { contains: q.search, mode: 'insensitive' } } },
+              { patient: { uhid: { contains: q.search, mode: 'insensitive' } } },
+            ]
+          : undefined,
         openedAt: q.from ? { gte: q.from, lte: q.to } : undefined,
       },
       include: CASE_SUMMARY_INCLUDE,

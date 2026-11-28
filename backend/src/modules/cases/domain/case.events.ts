@@ -3,6 +3,8 @@ import { CaseState } from './case.types';
 export type CaseEventType =
   | 'INTAKE_RECEIVED'
   | 'DOCUMENT_UPLOADED'
+  | 'QUERY_CLOSED'
+  | 'CLAIM_REQUESTED'
   | 'CASE_REGISTERED'
   | 'ELIGIBILITY_VERIFIED'
   | 'PREAUTH_SUBMITTED'

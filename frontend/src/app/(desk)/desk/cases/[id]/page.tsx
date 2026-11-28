@@ -13,6 +13,7 @@ import { EligibilityForm } from '@/features/eligibility/components/EligibilityFo
 import { PreAuthComposer } from '@/features/preauth/components/PreAuthComposer';
 import { useCaseDocuments } from '@/features/documents/api/use-documents';
 import { DocumentList } from '@/features/documents/components/DocumentList';
+import { OpsCasePanel } from '@/features/cases/components/OpsCasePanel';
 
 export default function CaseWorkspacePage({ params }: { params: Promise<{ id: string }> }) {
   const { id } = use(params);
@@ -42,7 +43,7 @@ export default function CaseWorkspacePage({ params }: { params: Promise<{ id: st
         <Badge>{caseDetail.state.replace(/_/g, ' ')}</Badge>
       </div>
 
-      <div className="grid grid-cols-1 lg:grid-cols-3 gap-4">
+      <div className="grid grid-cols-1 lg:grid-cols-4 gap-4">
         {/* Left: case facts & coverage */}
         <Card>
           <CardHeader>
@@ -65,7 +66,7 @@ export default function CaseWorkspacePage({ params }: { params: Promise<{ id: st
         </Card>
 
         {/* Centre: current-stage action */}
-        <Card className="lg:col-span-1">
+        <Card className="lg:col-span-2">
           <CardHeader>
             <CardTitle className="text-sm">
               {caseDetail.state === 'REGISTERED' && 'Eligibility check'}
@@ -78,12 +79,12 @@ export default function CaseWorkspacePage({ params }: { params: Promise<{ id: st
             {caseDetail.state === 'REGISTERED' && <EligibilityForm caseId={id} />}
             {caseDetail.state === 'ELIGIBILITY_VERIFIED' && <PreAuthComposer caseId={id} />}
             {caseDetail.state === 'INTAKE_RECEIVED' && (
-              <p className="text-sm text-slate-500">
-                The hospital has sent a {caseDetail.intakeKind === 'CLAIM' ? 'claim' : 'pre-auth request'}. Open the
-                documents on the right to check them. Reading the fields out of them automatically, and confirming
-                them into the case, is the next piece to be built.
+              <p className="text-sm text-slate-500 mb-4">
+                The hospital has sent a {caseDetail.intakeKind === 'CLAIM' ? 'claim' : 'pre-auth request'}. Review it
+                below, then record it as sent to the insurer.
               </p>
             )}
+            {caseDetail.intakeKind && <OpsCasePanel caseDetail={caseDetail} />}
             {!['INTAKE_RECEIVED', 'REGISTERED', 'ELIGIBILITY_VERIFIED'].includes(caseDetail.state) && (
               <p className="text-sm text-slate-500">
                 This case is in <strong>{caseDetail.state.replace(/_/g, ' ')}</strong>. Composers for later stages

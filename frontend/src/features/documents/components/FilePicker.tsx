@@ -33,8 +33,11 @@ export function FilePicker({
   files,
   onChange,
   disabled,
+  types,
 }: {
   kind: IntakeKind;
+  /** Overrides the document types offered for `kind`, most likely first. */
+  types?: DocumentType[];
   files: PickedFile[];
   onChange: (files: PickedFile[]) => void;
   disabled?: boolean;
@@ -43,7 +46,7 @@ export function FilePicker({
   const cameraRef = useRef<HTMLInputElement>(null);
   const [dragging, setDragging] = useState(false);
   const [rejected, setRejected] = useState<string[]>([]);
-  const options = DOCUMENT_TYPES_FOR_KIND[kind];
+  const options = types ?? DOCUMENT_TYPES_FOR_KIND[kind];
 
   function add(list: FileList | null) {
     if (!list) return;
