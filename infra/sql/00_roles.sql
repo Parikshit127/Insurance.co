@@ -20,6 +20,12 @@ DO $$ BEGIN
   END IF;
 END $$;
 
+-- Handing `public` to insurance_os_migrate below requires being able to SET
+-- ROLE to it. A true superuser always can; a managed-Postgres admin (CREATEROLE
+-- but not superuser, e.g. Supabase's `postgres`) only gets ADMIN on the roles
+-- it creates on PG16+, so membership has to be granted explicitly.
+GRANT insurance_os_migrate TO CURRENT_USER;
+
 -- `prisma migrate reset` drops and recreates the `public` schema itself, which
 -- needs database-level CREATE — the same permission tier as CREATEDB, but for
 -- schemas inside an existing database rather than whole new databases.

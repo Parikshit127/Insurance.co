@@ -67,7 +67,10 @@ async function setRolePasswords(superuserUrl) {
       const parsed = new URL(url);
       const user = decodeURIComponent(parsed.username);
       const password = decodeURIComponent(parsed.password);
-      if (user !== role) throw new Error(`${envVar} must connect as ${role}, not ${user}`);
+      // A connection pooler (e.g. Supabase's) addresses a role as "<role>.<tenant>".
+      if (user !== role && !user.startsWith(`${role}.`)) {
+        throw new Error(`${envVar} must connect as ${role}, not ${user}`);
+      }
       if (!password || password === 'changeme') {
         throw new Error(`${envVar} still uses the placeholder password — set a real one`);
       }
