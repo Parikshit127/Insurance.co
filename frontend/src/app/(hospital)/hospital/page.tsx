@@ -78,7 +78,7 @@ export default function HospitalDashboardPage() {
         <StatTile label="Total cases" value={s ? s.totals.count : '—'} note="All time" href="/hospital/cases" />
         <StatTile label="Pre-auth in progress" value={s ? inProgress : '—'} note="With us or with the insurer" />
         <StatTile
-          label="Pre-auth approved"
+          label="Approved by insurers"
           value={s ? formatINR(s.totals.approved) : '—'}
           note={s ? `${formatINR(s.totals.requested)} requested across all cases` : undefined}
         />

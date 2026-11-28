@@ -72,7 +72,7 @@ export default function CaseWorkspacePage({ params }: { params: Promise<{ id: st
               {caseDetail.state === 'REGISTERED' && 'Eligibility check'}
               {caseDetail.state === 'ELIGIBILITY_VERIFIED' && 'Pre-authorization composer'}
               {caseDetail.state === 'INTAKE_RECEIVED' && 'New upload from hospital'}
-              {!['INTAKE_RECEIVED', 'REGISTERED', 'ELIGIBILITY_VERIFIED'].includes(caseDetail.state) && 'No action pending'}
+              {!['INTAKE_RECEIVED', 'REGISTERED', 'ELIGIBILITY_VERIFIED'].includes(caseDetail.state) && (caseDetail.intakeKind ? 'Case workspace' : 'No action pending')}
             </CardTitle>
           </CardHeader>
           <CardContent>
@@ -85,7 +85,7 @@ export default function CaseWorkspacePage({ params }: { params: Promise<{ id: st
               </p>
             )}
             {caseDetail.intakeKind && <OpsCasePanel caseDetail={caseDetail} />}
-            {!['INTAKE_RECEIVED', 'REGISTERED', 'ELIGIBILITY_VERIFIED'].includes(caseDetail.state) && (
+            {!caseDetail.intakeKind && !['INTAKE_RECEIVED', 'REGISTERED', 'ELIGIBILITY_VERIFIED'].includes(caseDetail.state) && (
               <p className="text-sm text-slate-500">
                 This case is in <strong>{caseDetail.state.replace(/_/g, ' ')}</strong>. Composers for later stages
                 (enhancement, discharge readiness, claim assembly) aren&apos;t built yet.
