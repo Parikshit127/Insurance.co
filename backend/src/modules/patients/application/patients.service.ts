@@ -4,11 +4,18 @@ import { RlsContext } from '../../../infrastructure/postgres/rls-context';
 import { NumberingService } from '../../../infrastructure/postgres/numbering.service';
 import { OutboxService } from '../../../infrastructure/queue/outbox.service';
 import { AuditService } from '../../audit/application/audit.service';
-import { CasesService } from '../../cases/application/cases.service';
+import { CasesService, toCaseSummary } from '../../cases/application/cases.service';
 import { PatientsRepository, PatientWithInsurance, MemberWithPolicy } from '../infrastructure/patients.repository';
 import { RequestContext, actingIn } from '../../../common/types/request-context';
 import { ConflictError, NotFoundError, ValidationError } from '../../../common/errors/domain.error';
-import { RegisterPatientInput, PatientProfile, PatientListItem, PatientInsurance } from '@insurance-os/contracts';
+import {
+  RegisterPatientInput,
+  PatientProfile,
+  PatientListItem,
+  PatientInsurance,
+  OpenClaimCaseInput,
+  CaseSummary,
+} from '@insurance-os/contracts';
 
 /** A @db.Date comes back as midnight UTC; the calendar date is its ISO prefix. */
 const dateOnly = (d: Date | null): string | null => (d ? d.toISOString().slice(0, 10) : null);
@@ -99,6 +106,30 @@ export class PatientsService {
     });
 
     return this.profile(patientId, ctx);
+  }
+
+  /**
+   * A claim for a registered patient with no pre-auth on record — a
+   * reimbursement, or a stay the hospital handled before we were involved.
+   * Opens the case; the discharge papers and bill follow against it.
+   */
+  async openClaimCase(patientId: string, input: OpenClaimCaseInput, ctx: RequestContext): Promise<CaseSummary> {
+    return this.rls.run(ctx, async (tx) => {
+      const member = await this.repo.findMember(tx, input.insuranceId);
+      if (!member || member.patientId !== patientId) {
+        throw new NotFoundError('PATIENT_INSURANCE_NOT_FOUND', { patientId, insuranceId: input.insuranceId });
+      }
+      const act = actingIn(ctx, member.facilityId, 'claim:request');
+      const opened = await this.cases.openCase(tx, act, {
+        kind: 'CLAIM',
+        mode: input.mode,
+        patientId,
+        payerId: member.policy.payerId,
+        policyId: member.policyId,
+        memberId: member.id,
+      });
+      return toCaseSummary(opened);
+    });
   }
 
   async list(search: string | undefined, ctx: RequestContext): Promise<PatientListItem[]> {

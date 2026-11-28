@@ -28,7 +28,8 @@ async function bootstrap() {
   SwaggerModule.setup('api/docs', app, document);
 
   const port = process.env.PORT || 3000;
-  await app.listen(port);
+  // Fastify binds to localhost unless told otherwise, which is unreachable from outside a container.
+  await app.listen(port, '0.0.0.0');
   logger.log(`Hospital Insurance OS API running on port ${port}`);
 }
 

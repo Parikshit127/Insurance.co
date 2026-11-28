@@ -76,6 +76,15 @@ export class CasesRepository {
     });
   }
 
+  listAwaitingDischargePapers(tx: Tx): Promise<CaseWithSummary[]> {
+    return tx.insuranceCase.findMany({
+      where: { state: { in: ['PREAUTH_APPROVED', 'TREATMENT_ONGOING'] }, claimRequestedAt: null },
+      include: CASE_SUMMARY_INCLUDE,
+      orderBy: { openedAt: 'asc' },
+      take: 50,
+    });
+  }
+
   countOpenQueries(tx: Tx): Promise<number> {
     return tx.payerQuery.count({ where: { state: { in: ['OPEN', 'IN_PROGRESS'] } } });
   }

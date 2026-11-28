@@ -48,3 +48,90 @@ export type ClaimRequestInput = z.infer<typeof ClaimRequestInput>;
 
 /** Documents that must be on the case before a claim can be requested. */
 export const CLAIM_REQUIRED_DOCUMENTS = ['DISCHARGE_SUMMARY', 'FINAL_BILL'] as const;
+
+// ─── Discharge, claim and payment — the settlement half of a case ────────────
+
+const blank = (v: unknown) => (typeof v === 'string' && v.trim() === '' ? undefined : v);
+const remarks = z.preprocess(blank, z.string().trim().max(2000).optional());
+const Decision = z.enum(['APPROVED', 'PARTIALLY_APPROVED', 'REJECTED']);
+
+const decisionRules = <T extends { decision: string; remarks?: string }>(amountKey: keyof T & string) =>
+  (r: T, ctx: z.RefinementCtx) => {
+    if (r.decision !== 'REJECTED' && !r[amountKey]) {
+      ctx.addIssue({ code: 'custom', path: [amountKey], message: 'enter the amount' });
+    }
+    if (r.decision === 'REJECTED' && !r.remarks) {
+      ctx.addIssue({ code: 'custom', path: ['remarks'], message: 'record the reason given' });
+    }
+  };
+
+/** The insurer's final approval at discharge — what it will pay, and so what the patient must. */
+export const RecordFinalAuthorisationInput = z
+  .object({ decision: Decision, authorisedAmount: z.preprocess(blank, Money.optional()), remarks })
+  .superRefine(decisionRules('authorisedAmount'));
+export type RecordFinalAuthorisationInput = z.infer<typeof RecordFinalAuthorisationInput>;
+
+export const FinalAuthorisationView = z.object({
+  decision:         AuthDecision,
+  authorisedAmount: Money.nullable(),
+  patientPayable:   Money.nullable(),
+  remarks:          z.string().nullable(),
+  receivedAt:       z.string().datetime(),
+});
+export type FinalAuthorisationView = z.infer<typeof FinalAuthorisationView>;
+
+export const DischargeView = z.object({
+  requestedAt:        z.string().datetime().nullable(),
+  dischargedOn:       DateOnly.nullable(),
+  finalBillAmount:    Money.nullable(),
+  /** False for a case with no approved pre-auth: there is nothing for the insurer to finally approve. */
+  needsFinalApproval: z.boolean(),
+  finalAuthorisation: FinalAuthorisationView.nullable(),
+});
+export type DischargeView = z.infer<typeof DischargeView>;
+
+export const MarkClaimSubmittedInput = z.object({
+  claimedAmount: Money,
+  payerClaimNo:  z.preprocess(blank, z.string().trim().max(80).optional()),
+});
+export type MarkClaimSubmittedInput = z.infer<typeof MarkClaimSubmittedInput>;
+
+export const RecordClaimDecisionInput = z
+  .object({ decision: Decision, approvedAmount: z.preprocess(blank, Money.optional()), remarks })
+  .superRefine(decisionRules('approvedAmount'));
+export type RecordClaimDecisionInput = z.infer<typeof RecordClaimDecisionInput>;
+
+export const ClaimView = z.object({
+  id:             z.string(),
+  claimNumber:    z.string(),
+  payerClaimNo:   z.string().nullable(),
+  state:          SubmissionState,
+  claimedAmount:  Money,
+  approvedAmount: Money.nullable(),
+  submittedAt:    z.string().datetime().nullable(),
+  decisions: z.object({
+    decision:       AuthDecision,
+    approvedAmount: Money.nullable(),
+    deductedAmount: Money.nullable(),
+    remarks:        z.string().nullable(),
+    receivedAt:     z.string().datetime(),
+  }).array(),
+});
+export type ClaimView = z.infer<typeof ClaimView>;
+
+export const RecordPaymentInput = z.object({
+  amount: Money.refine((m) => !/^0+(\.0+)?$/.test(m), 'enter the amount received'),
+  utr:    z.string().trim().min(6).max(40),
+  paidOn: DateOnly,
+});
+export type RecordPaymentInput = z.infer<typeof RecordPaymentInput>;
+
+export const PaymentView = z.object({
+  id:             z.string(),
+  receivedAmount: Money,
+  paidOn:         DateOnly.nullable(),
+  utr:            z.string().nullable(),
+  /** Positive when the insurer paid less than it approved. */
+  shortBy:        Money.nullable(),
+});
+export type PaymentView = z.infer<typeof PaymentView>;

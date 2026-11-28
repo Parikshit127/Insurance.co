@@ -53,6 +53,7 @@ export const PERMISSIONS = [
   'query:read',
   'query:respond',
   'claim:request',
+  'claim:process',
 ] as const;
 export type Permission = (typeof PERMISSIONS)[number];
 
@@ -96,6 +97,7 @@ export const ROLE_PERMISSIONS: Record<RoleKey, Permission[]> = {
     'preauth:submit', 'preauth:read',
     'intake:create', 'document:upload', 'document:read',
     'patient:read', 'preauth:record_response', 'query:raise', 'query:read', 'query:respond',
+    'claim:process',
   ],
   OPS_LEAD: [
     'case:create', 'case:read', 'case:transition',
@@ -103,5 +105,6 @@ export const ROLE_PERMISSIONS: Record<RoleKey, Permission[]> = {
     'preauth:submit', 'preauth:read',
     'intake:create', 'document:upload', 'document:read',
     'patient:read', 'preauth:record_response', 'query:raise', 'query:read', 'query:respond',
+    'claim:process',
   ],
 };

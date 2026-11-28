@@ -82,6 +82,13 @@ export const PatientProfile = z.object({
 });
 export type PatientProfile = z.infer<typeof PatientProfile>;
 
+/** Opens a case for a registered patient with no pre-auth on record — a claim raised directly. */
+export const OpenClaimCaseInput = z.object({
+  insuranceId: z.string().cuid(),
+  mode:        z.enum(['CASHLESS', 'REIMBURSEMENT']).default('CASHLESS'),
+});
+export type OpenClaimCaseInput = z.infer<typeof OpenClaimCaseInput>;
+
 export const ListPatientsQuery = z.object({
   search: z.string().trim().max(100).optional(),
 });

@@ -17,7 +17,8 @@ import { PreAuthFormView } from '@/features/preauth/components/PreAuthFormView';
 import { DECISION_LABEL } from '@/features/preauth/labels';
 import { useCaseQueries } from '@/features/queries/api/use-queries';
 import { QueryThread } from '@/features/queries/components/QueryThread';
-import { ClaimRequestPanel } from '@/features/claims/components/ClaimRequestPanel';
+import { SettlementPanel } from '@/features/claims/components/SettlementPanel';
+import { NextStepBanner } from '@/features/cases/components/NextStepBanner';
 import { HOSPITAL_STATUS, formatDateTime } from '@/features/intake/status';
 import { formatINR } from '@/lib/money';
 
@@ -68,8 +69,8 @@ export default function HospitalCasePage({ params }: { params: Promise<{ id: str
   const openQueries = queries.filter((q) => q.state === 'OPEN' || q.state === 'IN_PROGRESS');
   const pending = queue.files.filter((f) => f.status === 'queued' || f.status === 'failed').length;
   const shortfall =
-    request.approvedAmount && request.estimatedAmount && request.approvedAmount !== request.estimatedAmount
-      ? 'Less than requested'
+    request.intakeKind !== 'CLAIM' && request.approvedAmount && request.estimatedAmount && request.approvedAmount !== request.estimatedAmount
+      ? `Requested ${formatINR(request.estimatedAmount)}`
       : undefined;
 
   async function handleUpload() {
@@ -97,37 +98,30 @@ export default function HospitalCasePage({ params }: { params: Promise<{ id: str
         <Badge variant={status.tone} className="shrink-0">{status.label}</Badge>
       </div>
 
+      <NextStepBanner request={request} />
+
       <div className="rounded-xl border border-slate-200 bg-white px-3 py-5">
-        <StageTracker state={request.state} claimRequested={!!request.claimRequestedAt} />
+        <StageTracker request={request} />
       </div>
 
       <div className="grid grid-cols-2 gap-3 lg:grid-cols-4">
-        <Money label="Requested" amount={request.estimatedAmount} />
+        <Money label={request.intakeKind === 'CLAIM' ? 'Claimed' : 'Requested'} amount={request.intakeKind === 'CLAIM' ? request.claimedAmount : request.estimatedAmount} />
         <Money label="Approved by insurer" amount={request.approvedAmount} note={shortfall} />
-        <Money label="Final bill" amount={request.finalBillAmount} />
-        <Money label="Settled" amount={request.settledAmount} />
+        <Money label="Final bill" amount={request.finalBillAmount} note={request.patientLiability ? `Patient pays ${formatINR(request.patientLiability)}` : undefined} />
+        <Money label="Received from insurer" amount={request.settledAmount} />
       </div>
-
-      {openQueries.length > 0 && (
-        <div className="rounded-lg border border-amber-300 bg-amber-50 px-4 py-3 text-sm text-amber-900">
-          <strong>{openQueries.length} quer{openQueries.length === 1 ? 'y needs' : 'ies need'} your answer.</strong>{' '}
-          The insurer’s clock is paused until it is answered. <a href="#queries" className="font-semibold underline">Go to queries</a>
-        </div>
-      )}
 
       <div className="grid grid-cols-1 gap-5 lg:grid-cols-3">
         <div className="space-y-5 lg:col-span-2">
+          {queries.length > 0 && (
           <Panel id="queries" title="Queries" aside={<span className="text-xs text-slate-500">{queries.length} total · {openQueries.length} to answer</span>}>
             <QueryThread queries={queries} viewer="hospital" />
           </Panel>
+          )}
 
-          <Panel title="Pre-authorisation" aside={preAuth && <span className="font-mono text-xs text-slate-500">{preAuth.referenceNo}</span>}>
-            {!preAuth ? (
-              <p className="text-sm text-slate-500">
-                No pre-auth form was filed on the portal for this case
-                {request.intakeKind === 'CLAIM' ? ' — it was raised directly as a claim.' : '.'}
-              </p>
-            ) : (
+          {preAuth && (
+          <Panel title="Pre-authorisation" aside={<span className="font-mono text-xs text-slate-500">{preAuth.referenceNo}</span>}>
+            {(
               <div className="space-y-4">
                 <dl className="grid grid-cols-2 gap-4 text-sm sm:grid-cols-4">
                   <div><dt className="text-xs text-slate-500">Filed</dt><dd className="text-slate-900">{formatDateTime(preAuth.createdAt)}</dd></div>
@@ -179,9 +173,10 @@ export default function HospitalCasePage({ params }: { params: Promise<{ id: str
               </div>
             )}
           </Panel>
+          )}
 
-          <Panel id="claim" title="Discharge and claim">
-            <ClaimRequestPanel request={request} documents={documents} />
+          <Panel id="claim" title="Discharge, claim and payment">
+            <SettlementPanel request={request} />
           </Panel>
         </div>
 

@@ -2,7 +2,9 @@
 
 import React, { use } from 'react';
 import Link from 'next/link';
-import { ArrowLeft, FilePlus2, ShieldCheck } from 'lucide-react';
+import { ArrowLeft, FilePlus2, ShieldCheck, Receipt } from 'lucide-react';
+import { NextStepBanner } from '@/features/cases/components/NextStepBanner';
+import { nextStep } from '@/features/intake/status';
 import { Button } from '@/components/ui/button';
 import { usePatient } from '@/features/patients/api/use-patients';
 import { HospitalCaseTable } from '@/features/cases/components/HospitalCaseTable';
@@ -33,6 +35,7 @@ export default function PatientProfilePage({ params }: { params: Promise<{ id: s
   if (isLoading || !patient) return <div className="py-16 text-center text-slate-400">Loading…</div>;
 
   const gender = patient.gender ? patient.gender.charAt(0) + patient.gender.slice(1).toLowerCase() : null;
+  const yourTurn = patient.cases.filter((c) => nextStep(c).tone === 'action');
   const open = patient.cases.filter((c) => !['CLOSED', 'CANCELLED', 'WRITTEN_OFF', 'RECONCILED'].includes(c.state));
 
   return (
@@ -54,10 +57,22 @@ export default function PatientProfilePage({ params }: { params: Promise<{ id: s
             </p>
           </div>
         </div>
-        <Link href={`/hospital/patients/${patient.id}/preauth/new`}>
-          <Button><FilePlus2 className="mr-1.5 h-4 w-4" /> New pre-auth request</Button>
-        </Link>
+        <div className="flex flex-wrap gap-2">
+          <Link href={`/hospital/patients/${patient.id}/claim/new`}>
+            <Button variant="outline"><Receipt className="mr-1.5 h-4 w-4" /> Claim without pre-auth</Button>
+          </Link>
+          <Link href={`/hospital/patients/${patient.id}/preauth/new`}>
+            <Button><FilePlus2 className="mr-1.5 h-4 w-4" /> New pre-auth request</Button>
+          </Link>
+        </div>
       </div>
+
+      {yourTurn.map((c) => (
+        <div key={c.id}>
+          <div className="mb-1 font-mono text-xs text-slate-500">{c.caseNumber}</div>
+          <NextStepBanner request={c} />
+        </div>
+      ))}
 
       <div className="grid grid-cols-1 gap-4 lg:grid-cols-2">
         <section className="rounded-xl border border-slate-200 bg-white p-5">

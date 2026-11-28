@@ -51,6 +51,21 @@ export const CLAIM_REQUESTABLE_STATES: CaseState[] = [
   'INTAKE_RECEIVED', 'PREAUTH_APPROVED', 'TREATMENT_ONGOING', 'DISCHARGE_AUTH_PENDING', 'DISCHARGED', 'PREAUTH_REJECTED',
 ];
 
+/**
+ * Where the hospital's discharge papers take the case. With an approved
+ * pre-auth the insurer still owes a final approval before the patient leaves,
+ * so the case waits in DISCHARGE_AUTH_PENDING. With none — a rejected pre-auth,
+ * or a claim raised directly — there is nothing to finally approve.
+ */
+export const PATH_ON_DISCHARGE_PAPERS: Partial<Record<CaseState, CaseState[]>> = {
+  PREAUTH_APPROVED: ['TREATMENT_ONGOING', 'DISCHARGE_AUTH_PENDING'],
+  TREATMENT_ONGOING: ['DISCHARGE_AUTH_PENDING'],
+  DISCHARGE_AUTH_PENDING: [],
+  INTAKE_RECEIVED: ['DISCHARGED'],
+  PREAUTH_REJECTED: ['DISCHARGED'],
+  DISCHARGED: [],
+};
+
 /** Shortest legal walk between two states, exclusive of `from`. Used where one action spans several edges. */
 export const PATH_TO_PREAUTH_SUBMITTED: Partial<Record<CaseState, CaseState[]>> = {
   INTAKE_RECEIVED: ['REGISTERED', 'ELIGIBILITY_VERIFIED', 'PREAUTH_SUBMITTED'],

@@ -46,10 +46,6 @@ const EXTRA_PAYERS: { code: string; type: 'INSURER' | 'TPA'; name: string }[] = 
 
 const DEMO_PASSWORD = 'Passw0rd!';
 
-function hoursAgo(hours: number): Date {
-  return new Date(Date.now() - hours * 60 * 60 * 1000);
-}
-
 async function main() {
   console.log('Seeding demo tenant...');
 
@@ -173,54 +169,7 @@ async function main() {
     },
   });
 
-  const demoCases: {
-    id: string;
-    caseNumber: string;
-    state: 'REGISTERED' | 'ELIGIBILITY_VERIFIED' | 'PREAUTH_SUBMITTED';
-    estimatedAmount: number;
-    openedAt: Date;
-  }[] = [
-    { id: 'case_demo_1', caseNumber: 'INS-2026-100001', state: 'REGISTERED', estimatedAmount: 85000, openedAt: hoursAgo(3) },
-    { id: 'case_demo_2', caseNumber: 'INS-2026-100002', state: 'ELIGIBILITY_VERIFIED', estimatedAmount: 210000, openedAt: hoursAgo(20) },
-    { id: 'case_demo_3', caseNumber: 'INS-2026-100003', state: 'PREAUTH_SUBMITTED', estimatedAmount: 640000, openedAt: hoursAgo(60) },
-  ];
-
-  for (const demoCase of demoCases) {
-    const created = await prisma.insuranceCase.upsert({
-      where: { id: demoCase.id },
-      update: {},
-      create: {
-        id: demoCase.id,
-        facilityId: facility.id,
-        caseNumber: demoCase.caseNumber,
-        state: demoCase.state,
-        mode: 'CASHLESS',
-        patientId: patient.id,
-        payerId: payer.id,
-        policyId: policy.id,
-        estimatedAmount: demoCase.estimatedAmount,
-        openedAt: demoCase.openedAt,
-      },
-    });
-
-    const existingEvent = await prisma.caseEvent.findFirst({ where: { caseId: created.id, sequence: 1 } });
-    if (!existingEvent) {
-      await prisma.caseEvent.create({
-        data: {
-          facilityId: facility.id,
-          caseId: created.id,
-          sequence: 1,
-          type: 'CASE_REGISTERED',
-          toState: 'REGISTERED',
-          occurredAt: demoCase.openedAt,
-          hash: crypto.randomUUID(),
-          payload: { seed: true },
-        },
-      });
-    }
-  }
-
-  console.log('Seed complete (password "Passw0rd!" for all): 9 Meridian users, 3 hospitals each with a coordinator, 2 ops users across all 3, 4 payers, 3 demo cases.');
+  console.log('Seed complete (password "Passw0rd!" for all): 9 Meridian users, 3 hospitals each with a coordinator, 2 ops users across all 3, 4 payers. Run infra/demo/seed_demo_flow.py for cases.');
 }
 
 main()

@@ -1103,6 +1103,8 @@ model FinalAuthorization {
   decision           AuthDecision
   authorisedAmount   Decimal?         @map("authorised_amount") @db.Decimal(14, 2)
   patientPayable     Decimal?         @map("patient_payable") @db.Decimal(14, 2)
+  remarks            String?
+  recordedById       String?          @map("recorded_by_id")
   receivedAt         DateTime         @default(now()) @map("received_at")
   varianceJson       Json             @default("[]") @map("variance_json")
   rawResponse        Json?            @map("raw_response")
@@ -1203,6 +1205,8 @@ model ClaimResponse {
   decision       AuthDecision
   approvedAmount Decimal?     @map("approved_amount") @db.Decimal(14, 2)
   deductedAmount Decimal?     @map("deducted_amount") @db.Decimal(14, 2)
+  remarks        String?
+  recordedById   String?      @map("recorded_by_id")
   receivedAt     DateTime     @default(now()) @map("received_at")
   varianceJson   Json         @default("[]") @map("variance_json")
   rawResponse    Json?        @map("raw_response")

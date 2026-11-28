@@ -393,6 +393,7 @@ export class CasesService {
         byMonth: months.map((month) => ({ month, ...out(byMonth.get(month)!) })),
         openQueries: await this.repo.countOpenQueries(tx),
         actionNeeded: actionNeeded.map(toCaseSummary),
+        awaitingDischarge: (await this.repo.listAwaitingDischargePapers(tx)).map(toCaseSummary),
         generatedAt: now.toISOString(),
       };
     });
@@ -414,14 +415,16 @@ export class CasesService {
       const breachingPayer = awaitingPayer.filter((r) => ageHours(r.openedAt, now) > BREACH_AGE_HOURS);
       const followUpPayer = awaitingPayer.filter((r) => ageHours(r.openedAt, now) <= BREACH_AGE_HOURS);
 
-      const dischargePending = rows.filter((r) => r.state === 'DISCHARGE_AUTH_PENDING');
+      const dischargePending: CaseWithSummary[] = [];
       const breachingDischarge = dischargePending.filter((r) => ageHours(r.openedAt, now) > DISCHARGE_BREACH_AGE_HOURS);
       const dischargeToday = dischargePending.filter((r) => ageHours(r.openedAt, now) <= DISCHARGE_BREACH_AGE_HOURS);
 
       const newUploads = rows.filter((r) => r.state === 'INTAKE_RECEIVED');
       const claimsToBuild = rows.filter(
-        (r) => r.claimRequestedAt && !['CLAIM_SUBMITTED', 'CLAIM_QUERIED', 'CLAIM_APPROVED', 'CLAIM_DENIED'].includes(r.state) && stageOf(r.state as CaseState) !== 'SETTLED',
+        (r) => r.state === 'DISCHARGED',
       );
+      const finalApprovals = rows.filter((r) => r.state === 'DISCHARGE_AUTH_PENDING');
+      const awaitingPayment = rows.filter((r) => r.state === 'PAYMENT_PENDING');
       const needsEligibility = rows.filter((r) => r.state === 'REGISTERED');
       const needsPreauth = rows.filter((r) => r.state === 'ELIGIBILITY_VERIFIED');
 
@@ -432,7 +435,9 @@ export class CasesService {
 
       const todayGroups = [
         toItemGroup('New hospital requests to review', newUploads),
-        toItemGroup('Discharge papers received — build the claim', claimsToBuild),
+        toItemGroup('Discharge papers in — get the final approval', finalApprovals),
+        toItemGroup('Discharged — submit the claim', claimsToBuild),
+        toItemGroup('Claim approved — payment awaited', awaitingPayment),
         toItemGroup('Eligibility check needed', needsEligibility),
         toItemGroup('Pre-authorization to submit', needsPreauth),
         toItemGroup('Discharge expected today', dischargeToday),

@@ -185,6 +185,8 @@ export const PortfolioSummary = z.object({
   byMonth:       z.object({ month: z.string() }).merge(CaseTotals).array(),   // YYYY-MM, oldest first
   openQueries:   z.number().int(),
   actionNeeded:  CaseSummary.array(),
+  /** Pre-auth approved, patient presumably admitted, discharge papers not sent yet. */
+  awaitingDischarge: CaseSummary.array(),
   generatedAt:   z.string().datetime(),
 });
 export type PortfolioSummary = z.infer<typeof PortfolioSummary>;

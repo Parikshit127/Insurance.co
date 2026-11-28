@@ -6,13 +6,13 @@ import { Button } from '@/components/ui/button';
 import { useCaseSearch } from '@/features/cases/api/use-cases';
 import { HospitalCaseTable } from '@/features/cases/components/HospitalCaseTable';
 import { downloadCasesCsv } from '@/features/cases/export-csv';
-import { caseStep } from '@/features/intake/status';
+import { casePhase, nextStep } from '@/features/intake/status';
 
 const FILTERS = [
   { key: 'ALL', label: 'All' },
-  { key: 'ACTION', label: 'Needs your answer' },
+  { key: 'ACTION', label: 'Your turn' },
   { key: 'PREAUTH', label: 'Pre-auth stage' },
-  { key: 'CLAIM', label: 'Claim stage' },
+  { key: 'CLAIM', label: 'Discharge and claim' },
   { key: 'PAID', label: 'Paid' },
 ] as const;
 type FilterKey = (typeof FILTERS)[number]['key'];
@@ -25,12 +25,9 @@ export default function HospitalCasesPage() {
   const shown = useMemo(
     () =>
       cases.filter((c) => {
-        const step = caseStep(c.state, !!c.claimRequestedAt).index;
-        if (filter === 'ACTION') return c.openQueryCount > 0;
-        if (filter === 'PREAUTH') return step <= 2;
-        if (filter === 'CLAIM') return step === 3 || step === 4;
-        if (filter === 'PAID') return step === 5;
-        return true;
+        if (filter === 'ACTION') return nextStep(c).tone === 'action';
+        if (filter === 'ALL') return true;
+        return casePhase(c) === filter;
       }),
     [cases, filter],
   );

@@ -1,0 +1,13 @@
+.git
+.omc
+**/node_modules
+**/dist
+**/.next
+**/.env
+**/.env.*
+!.env.example
+**/*.tsbuildinfo
+**/__pycache__
+**/.venv
+*.pdf
+docs
