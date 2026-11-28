@@ -1,0 +1,320 @@
+.
+├── ARCHITECTURE.md
+├── CLAUDE.md
+├── HospitalInsuranceOSFoundationDocument (1) (1).pdf
+├── Makefile
+├── PHASE-0-1-BUILD.md
+├── README.md
+├── ai-service
+│   ├── app
+│   │   └── main.py
+│   └── pyproject.toml
+├── backend
+│   ├── eslint.config.js
+│   ├── nest-cli.json
+│   ├── package.json
+│   ├── prisma
+│   │   ├── migrations
+│   │   │   ├── 20260908152205_init
+│   │   │   │   └── migration.sql
+│   │   │   ├── 20260913114753_add_user_password_hash
+│   │   │   │   └── migration.sql
+│   │   │   └── migration_lock.toml
+│   │   ├── schema.prisma
+│   │   ├── seed
+│   │   │   └── roles.ts
+│   │   └── seed.ts
+│   ├── src
+│   │   ├── app.module.ts
+│   │   ├── common
+│   │   │   ├── decorators
+│   │   │   │   ├── ctx.decorator.ts
+│   │   │   │   ├── index.ts
+│   │   │   │   ├── permissions.decorator.ts
+│   │   │   │   └── public.decorator.ts
+│   │   │   ├── errors
+│   │   │   │   ├── domain.error.ts
+│   │   │   │   └── index.ts
+│   │   │   ├── filters
+│   │   │   │   ├── domain-exception.filter.ts
+│   │   │   │   ├── index.ts
+│   │   │   │   └── prisma-exception.filter.ts
+│   │   │   ├── guards
+│   │   │   │   ├── auth.guard.ts
+│   │   │   │   ├── facility-scope.guard.ts
+│   │   │   │   ├── index.ts
+│   │   │   │   └── permission.guard.ts
+│   │   │   ├── interceptors
+│   │   │   │   ├── idempotency.interceptor.ts
+│   │   │   │   ├── index.ts
+│   │   │   │   ├── read-audit.interceptor.ts
+│   │   │   │   └── request-context.interceptor.ts
+│   │   │   ├── pipes
+│   │   │   │   ├── cuid.pipe.ts
+│   │   │   │   ├── index.ts
+│   │   │   │   └── zod-validation.pipe.ts
+│   │   │   └── types
+│   │   │       ├── index.ts
+│   │   │       ├── money.ts
+│   │   │       ├── request-context.ts
+│   │   │       └── result.ts
+│   │   ├── config
+│   │   │   └── configuration.ts
+│   │   ├── infrastructure
+│   │   │   ├── postgres
+│   │   │   │   ├── index.ts
+│   │   │   │   ├── postgres.module.ts
+│   │   │   │   ├── prisma.service.ts
+│   │   │   │   └── rls-context.ts
+│   │   │   ├── queue
+│   │   │   │   ├── base.processor.ts
+│   │   │   │   ├── index.ts
+│   │   │   │   ├── outbox.service.ts
+│   │   │   │   ├── queue.module.ts
+│   │   │   │   └── queues.ts
+│   │   │   ├── redis
+│   │   │   │   ├── idempotency.store.ts
+│   │   │   │   ├── index.ts
+│   │   │   │   ├── lock.service.ts
+│   │   │   │   ├── redis.module.ts
+│   │   │   │   └── redis.service.ts
+│   │   │   ├── storage
+│   │   │   │   ├── index.ts
+│   │   │   │   ├── storage.module.ts
+│   │   │   │   └── storage.service.ts
+│   │   │   └── telemetry
+│   │   │       ├── index.ts
+│   │   │       ├── logger.service.ts
+│   │   │       └── telemetry.module.ts
+│   │   ├── main.ts
+│   │   └── modules
+│   │       ├── appeals
+│   │       │   └── appeals.module.ts
+│   │       ├── audit
+│   │       │   └── audit.module.ts
+│   │       ├── cases
+│   │       │   ├── __tests__
+│   │       │   │   └── case.state-machine.spec.ts
+│   │       │   ├── api
+│   │       │   │   └── cases.controller.ts
+│   │       │   ├── application
+│   │       │   │   ├── cases.service.ts
+│   │       │   │   └── index.ts
+│   │       │   ├── cases.module.ts
+│   │       │   ├── domain
+│   │       │   │   ├── case.events.ts
+│   │       │   │   ├── case.state-machine.ts
+│   │       │   │   ├── case.types.ts
+│   │       │   │   ├── errors.ts
+│   │       │   │   └── index.ts
+│   │       │   └── infrastructure
+│   │       │       ├── cases.repository.ts
+│   │       │       └── index.ts
+│   │       ├── claims
+│   │       │   └── claims.module.ts
+│   │       ├── consent
+│   │       │   └── consent.module.ts
+│   │       ├── denials
+│   │       │   └── denials.module.ts
+│   │       ├── discharge
+│   │       │   └── discharge.module.ts
+│   │       ├── documents
+│   │       │   └── documents.module.ts
+│   │       ├── eligibility
+│   │       │   ├── api
+│   │       │   │   └── eligibility.controller.ts
+│   │       │   ├── application
+│   │       │   │   └── eligibility.service.ts
+│   │       │   ├── eligibility.module.ts
+│   │       │   └── infrastructure
+│   │       │       └── eligibility.repository.ts
+│   │       ├── enhancement
+│   │       │   └── enhancement.module.ts
+│   │       ├── identity
+│   │       │   ├── api
+│   │       │   │   ├── auth.controller.ts
+│   │       │   │   └── users.controller.ts
+│   │       │   ├── application
+│   │       │   │   ├── auth.service.ts
+│   │       │   │   ├── identity.service.ts
+│   │       │   │   └── password.ts
+│   │       │   ├── domain
+│   │       │   │   └── permissions.ts
+│   │       │   ├── identity.module.ts
+│   │       │   └── infrastructure
+│   │       │       └── identity.repository.ts
+│   │       ├── integrations
+│   │       │   └── integrations.module.ts
+│   │       ├── notifications
+│   │       │   └── notifications.module.ts
+│   │       ├── payments
+│   │       │   └── payments.module.ts
+│   │       ├── preauth
+│   │       │   ├── api
+│   │       │   │   └── preauth.controller.ts
+│   │       │   ├── application
+│   │       │   │   └── preauth.service.ts
+│   │       │   ├── domain
+│   │       │   │   └── completeness.ts
+│   │       │   ├── infrastructure
+│   │       │   │   └── preauth.repository.ts
+│   │       │   └── preauth.module.ts
+│   │       ├── queries
+│   │       │   └── queries.module.ts
+│   │       ├── reconciliation
+│   │       │   └── reconciliation.module.ts
+│   │       ├── rules
+│   │       │   └── rules.module.ts
+│   │       ├── sla
+│   │       │   └── sla.module.ts
+│   │       └── workflow
+│   │           └── workflow.module.ts
+│   └── tsconfig.json
+├── docs
+│   ├── BACKEND-SCALING-PLAN.md
+│   └── capacity-probes
+│       ├── chain_early.sql
+│       ├── chain_late.sql
+│       ├── dl_a.sql
+│       ├── dl_b.sql
+│       ├── nolock.sql
+│       ├── pb_a.sql
+│       ├── pb_b.sql
+│       └── setup.sql
+├── frontend
+│   ├── next-env.d.ts
+│   ├── next.config.ts
+│   ├── package.json
+│   ├── postcss.config.mjs
+│   ├── src
+│   │   ├── app
+│   │   │   ├── (admin)
+│   │   │   │   ├── admin
+│   │   │   │   │   └── page.tsx
+│   │   │   │   └── layout.tsx
+│   │   │   ├── (auth)
+│   │   │   │   └── login
+│   │   │   │       └── page.tsx
+│   │   │   ├── (billing)
+│   │   │   │   ├── billing
+│   │   │   │   │   └── page.tsx
+│   │   │   │   └── layout.tsx
+│   │   │   ├── (desk)
+│   │   │   │   ├── desk
+│   │   │   │   │   ├── cases
+│   │   │   │   │   │   └── [id]
+│   │   │   │   │   │       └── page.tsx
+│   │   │   │   │   └── page.tsx
+│   │   │   │   └── layout.tsx
+│   │   │   ├── (finance)
+│   │   │   │   ├── finance
+│   │   │   │   │   └── page.tsx
+│   │   │   │   └── layout.tsx
+│   │   │   ├── (manager)
+│   │   │   │   ├── layout.tsx
+│   │   │   │   └── manager
+│   │   │   │       └── page.tsx
+│   │   │   ├── (medical)
+│   │   │   │   ├── layout.tsx
+│   │   │   │   └── medical
+│   │   │   │       └── page.tsx
+│   │   │   ├── (patient)
+│   │   │   │   └── patient
+│   │   │   │       └── page.tsx
+│   │   │   ├── (payer)
+│   │   │   │   ├── layout.tsx
+│   │   │   │   └── payer
+│   │   │   │       └── page.tsx
+│   │   │   ├── (tower)
+│   │   │   │   ├── layout.tsx
+│   │   │   │   └── tower
+│   │   │   │       └── page.tsx
+│   │   │   ├── api
+│   │   │   │   ├── auth
+│   │   │   │   │   ├── login
+│   │   │   │   │   │   └── route.ts
+│   │   │   │   │   ├── logout
+│   │   │   │   │   │   └── route.ts
+│   │   │   │   │   └── me
+│   │   │   │   │       └── route.ts
+│   │   │   │   └── backend
+│   │   │   │       └── [...path]
+│   │   │   │           └── route.ts
+│   │   │   ├── globals.css
+│   │   │   ├── layout.tsx
+│   │   │   ├── page.tsx
+│   │   │   └── providers.tsx
+│   │   ├── components
+│   │   │   ├── shared
+│   │   │   │   ├── MoneyCell.tsx
+│   │   │   │   ├── PortalShell.tsx
+│   │   │   │   └── SLAClock.tsx
+│   │   │   └── ui
+│   │   │       ├── badge.tsx
+│   │   │       ├── button.tsx
+│   │   │       ├── card.tsx
+│   │   │       └── table.tsx
+│   │   ├── features
+│   │   │   ├── auth
+│   │   │   │   └── api
+│   │   │   │       └── use-auth.ts
+│   │   │   ├── cases
+│   │   │   │   ├── api
+│   │   │   │   │   └── use-cases.ts
+│   │   │   │   └── components
+│   │   │   │       └── CaseTable.tsx
+│   │   │   ├── eligibility
+│   │   │   │   ├── api
+│   │   │   │   │   └── use-eligibility.ts
+│   │   │   │   └── components
+│   │   │   │       └── EligibilityForm.tsx
+│   │   │   ├── identity
+│   │   │   │   ├── api
+│   │   │   │   │   └── use-users.ts
+│   │   │   │   └── components
+│   │   │   │       └── UserRoleManager.tsx
+│   │   │   └── preauth
+│   │   │       ├── api
+│   │   │       │   └── use-preauth.ts
+│   │   │       └── components
+│   │   │           └── PreAuthComposer.tsx
+│   │   ├── lib
+│   │   │   ├── api-client.ts
+│   │   │   ├── auth.ts
+│   │   │   ├── money.ts
+│   │   │   ├── portals.ts
+│   │   │   ├── query-client.ts
+│   │   │   └── utils.ts
+│   │   └── middleware.ts
+│   ├── tsconfig.json
+│   └── tsconfig.tsbuildinfo
+├── infra
+│   ├── docker-compose.yml
+│   └── sql
+│       ├── 00_roles.sql
+│       ├── 00b_grants.sql
+│       ├── 01_constraints.sql
+│       ├── 02_rls.sql
+│       └── apply.js
+├── package-lock.json
+├── package.json
+├── packages
+│   └── contracts
+│       ├── package.json
+│       ├── src
+│       │   ├── appeals.ts
+│       │   ├── cases.ts
+│       │   ├── claims.ts
+│       │   ├── common.ts
+│       │   ├── denials.ts
+│       │   ├── documents.ts
+│       │   ├── eligibility.ts
+│       │   ├── identity.ts
+│       │   ├── index.ts
+│       │   ├── payments.ts
+│       │   ├── preauth.ts
+│       │   └── queries.ts
+│       └── tsconfig.json
+└── structure.txt
+
+120 directories, 198 files

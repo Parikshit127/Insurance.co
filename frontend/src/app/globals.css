@@ -1,0 +1,136 @@
+@import "tailwindcss";
+
+/* Design tokens — PHASE-0-1-BUILD.md §5.1. Existing components still use
+ * Tailwind's slate/blue utilities directly; migrating them to consume these
+ * tokens is follow-up work, not done in this pass. New screens should prefer
+ * these over literal colors. */
+:root {
+  --bg:              #FAFBFC;
+  --surface:         #FFFFFF;
+  --surface-2:       #F1F5F8;
+  --surface-3:       #E7EDF2;
+  --border:          #DCE3E9;
+  --border-strong:   #7F8C99;
+
+  --text:            #14202B;
+  --text-muted:      #536270;
+  --text-subtle:     #5E6C7A;
+
+  --accent:          #0E6E6B;
+  --accent-hover:    #0B5754;
+  --accent-fg:       #FFFFFF;
+  --accent-bg:       #E8F3F2;
+  --accent-bg-fg:    #0A5754;
+
+  --ok:              #166B3D;
+  --warn:            #8A5900;
+  --escalate:        #B8460E;
+  --breach:          #B81D36;
+  --info:            #1B5FA6;
+
+  --ok-bg: #E4F3EA;        --ok-bg-fg: #14663C;
+  --warn-bg: #FBF0DC;      --warn-bg-fg: #835400;
+  --escalate-bg: #FBEBE2;  --escalate-bg-fg: #93370B;
+  --breach-bg: #FBE7EB;    --breach-bg-fg: #93172B;
+  --info-bg: #E6EFF9;      --info-bg-fg: #164C85;
+
+  --focus:           #1B5FA6;
+  --overlay:         rgb(20 32 43 / 0.45);
+}
+
+@media (prefers-color-scheme: dark) {
+  :root:not([data-theme="light"]) {
+    --bg:              #0E1519;
+    --surface:         #151E24;
+    --surface-2:       #1D2830;
+    --surface-3:       #26333C;
+    --border:          #2A3742;
+    --border-strong:   #617485;
+
+    --text:            #E6EDF3;
+    --text-muted:      #9FB0BD;
+    --text-subtle:     #92A4B0;
+
+    --accent:          #3FB0AC;
+    --accent-hover:    #5AC4C0;
+    --accent-fg:       #0A1F1E;
+    --accent-bg:       #10312F;
+    --accent-bg-fg:    #6FCDC9;
+
+    --ok:              #4ECB84;
+    --warn:            #E0A33A;
+    --escalate:        #F08050;
+    --breach:          #F5809A;
+    --info:            #6AA9E8;
+
+    --ok-bg: #12301F;        --ok-bg-fg: #7BDCA5;
+    --warn-bg: #35270C;      --warn-bg-fg: #EFC073;
+    --escalate-bg: #3A1D0E;  --escalate-bg-fg: #F5A582;
+    --breach-bg: #3A1520;    --breach-bg-fg: #F79AAC;
+    --info-bg: #10263D;      --info-bg-fg: #96C4F0;
+
+    --focus:           #6AA9E8;
+    --overlay:         rgb(0 0 0 / 0.6);
+  }
+}
+
+:root[data-theme="dark"] {
+  --bg:              #0E1519;
+  --surface:         #151E24;
+  --surface-2:       #1D2830;
+  --surface-3:       #26333C;
+  --border:          #2A3742;
+  --border-strong:   #617485;
+
+  --text:            #E6EDF3;
+  --text-muted:      #9FB0BD;
+  --text-subtle:     #92A4B0;
+
+  --accent:          #3FB0AC;
+  --accent-hover:    #5AC4C0;
+  --accent-fg:       #0A1F1E;
+  --accent-bg:       #10312F;
+  --accent-bg-fg:    #6FCDC9;
+
+  --ok:              #4ECB84;
+  --warn:            #E0A33A;
+  --escalate:        #F08050;
+  --breach:          #F5809A;
+  --info:            #6AA9E8;
+
+  --ok-bg: #12301F;        --ok-bg-fg: #7BDCA5;
+  --warn-bg: #35270C;      --warn-bg-fg: #EFC073;
+  --escalate-bg: #3A1D0E;  --escalate-bg-fg: #F5A582;
+  --breach-bg: #3A1520;    --breach-bg-fg: #F79AAC;
+  --info-bg: #10263D;      --info-bg-fg: #96C4F0;
+
+  --focus:           #6AA9E8;
+  --overlay:         rgb(0 0 0 / 0.6);
+}
+
+@layer base {
+  body {
+    background-color: #f8fafc;
+    color: #0f172a;
+    font-family: -apple-system, BlinkMacSystemFont, "Segoe UI", Roboto, "Helvetica Neue", Arial, sans-serif;
+  }
+}
+
+@layer utilities {
+  @media (prefers-reduced-motion: no-preference) {
+    .animate-fade-up {
+      animation: fade-up 0.5s cubic-bezier(0.16, 1, 0.3, 1) both;
+    }
+  }
+}
+
+@keyframes fade-up {
+  from {
+    opacity: 0;
+    transform: translateY(10px);
+  }
+  to {
+    opacity: 1;
+    transform: translateY(0);
+  }
+}

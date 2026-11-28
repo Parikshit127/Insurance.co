@@ -1,0 +1,1852 @@
+generator client {
+  provider        = "prisma-client-js"
+  previewFeatures = ["postgresqlExtensions", "views"]
+}
+
+datasource db {
+  provider   = "postgresql"
+  url        = env("DATABASE_URL")
+  extensions = [pgcrypto, pg_trgm, btree_gin]
+}
+
+// ═══════════════════════════════════════════════════════════════════
+//  ENUMS
+// ═══════════════════════════════════════════════════════════════════
+
+enum CaseState {
+  INTAKE_RECEIVED
+  REGISTERED
+  ELIGIBILITY_VERIFIED
+  PREAUTH_SUBMITTED
+  PREAUTH_QUERIED
+  PREAUTH_APPROVED
+  PREAUTH_REJECTED
+  TREATMENT_ONGOING
+  DISCHARGE_AUTH_PENDING
+  DISCHARGED
+  CLAIM_SUBMITTED
+  CLAIM_QUERIED
+  CLAIM_APPROVED
+  CLAIM_DENIED
+  APPEAL_PENDING
+  APPEAL_DECIDED
+  ACCEPTED_AS_DENIED
+  PAYMENT_PENDING
+  PAID
+  RECOVERY_PENDING
+  RECONCILED
+  WRITTEN_OFF
+  CLOSED
+  CANCELLED
+}
+
+enum IntakeKind {
+  PREAUTH
+  CLAIM
+}
+
+enum CaseMode {
+  CASHLESS
+  REIMBURSEMENT
+}
+
+enum AdmissionType {
+  PLANNED
+  EMERGENCY
+  DAY_CARE
+  OPD
+}
+
+enum PayerType {
+  INSURER
+  TPA
+  SCHEME
+  CORPORATE
+  SELF_PAY
+}
+
+enum Channel {
+  NHCX
+  PAYER_API
+  PARTNER
+  EMAIL
+  PORTAL_RPA
+  MANUAL
+}
+
+enum ChannelStatus {
+  HEALTHY
+  DEGRADED
+  DOWN
+  DISABLED
+}
+
+enum SubmissionState {
+  DRAFT
+  VALIDATING
+  READY
+  SUBMITTED
+  ACKNOWLEDGED
+  RESPONDED
+  FAILED
+}
+
+enum AuthDecision {
+  APPROVED
+  PARTIALLY_APPROVED
+  QUERIED
+  REJECTED
+  WITHDRAWN
+}
+
+enum QueryCategory {
+  DOCUMENT_REQUEST
+  CLINICAL_JUSTIFICATION
+  BILLING_CLARIFICATION
+  POLICY_ELIGIBILITY
+  CODING_CHALLENGE
+  OTHER
+}
+
+enum QueryState {
+  OPEN
+  IN_PROGRESS
+  AWAITING_REVIEW
+  RESPONDED
+  CLOSED
+  EXPIRED
+}
+
+enum DenialCategory {
+  DOCUMENTATION
+  COVERAGE
+  CODING
+  POLICY_EXCLUSION
+  TARIFF
+  MEDICAL_NECESSITY
+  PROCEDURAL
+  TIMELINESS
+  OTHER
+}
+
+enum AppealState {
+  DRAFT
+  SUBMITTED
+  UNDER_REVIEW
+  UPHELD
+  PARTIALLY_UPHELD
+  REJECTED
+  WITHDRAWN
+}
+
+enum PaymentState {
+  EXPECTED
+  ADVICE_RECEIVED
+  CREDITED
+  MATCHED
+  SHORT_PAID
+  UNMATCHED
+  REVERSED
+}
+
+enum ReconState {
+  PENDING
+  MATCHED
+  VARIANCE
+  RECOVERED
+  WRITTEN_OFF
+}
+
+enum DocumentType {
+  DISCHARGE_SUMMARY
+  OPERATIVE_NOTE
+  INVESTIGATION_REPORT
+  IMAGING
+  PRESCRIPTION
+  PHARMACY_BILL
+  FINAL_BILL
+  ESTIMATE
+  IMPLANT_INVOICE
+  IMPLANT_STICKER
+  POLICY_DOCUMENT
+  INSURANCE_CARD
+  ID_PROOF
+  CONSENT_FORM
+  PAYER_CORRESPONDENCE
+  PAYMENT_ADVICE
+  CLINICAL_NOTE
+  PREAUTH_FORM
+  AUTHORISATION_LETTER
+  QUERY_LETTER
+  INTERIM_BILL
+  SETTLEMENT_LETTER
+  OTHER
+}
+
+enum ScanState {
+  PENDING
+  CLEAN
+  INFECTED
+  FAILED
+}
+
+enum ExtractionState {
+  PENDING
+  EXTRACTED
+  NEEDS_REVIEW
+  REVIEWED
+  FAILED
+}
+
+enum TaskState {
+  OPEN
+  ASSIGNED
+  IN_PROGRESS
+  BLOCKED
+  DONE
+  CANCELLED
+}
+
+enum TaskPriority {
+  CRITICAL
+  HIGH
+  NORMAL
+  LOW
+}
+
+enum SlaState {
+  RUNNING
+  WARNING
+  ESCALATED
+  BREACHED
+  MET
+  CANCELLED
+}
+
+enum SlaKind {
+  PREAUTH_RESPONSE
+  FINAL_AUTHORISATION
+  QUERY_RESPONSE
+  ENHANCEMENT_RESPONSE
+  CLAIM_SUBMISSION_WINDOW
+  APPEAL_WINDOW
+  CASHLESS_EVERYWHERE_INTIMATION
+  INTERNAL
+}
+
+enum NotificationChannel {
+  IN_APP
+  EMAIL
+  SMS
+  WHATSAPP
+}
+
+enum DeliveryState {
+  QUEUED
+  SENT
+  DELIVERED
+  READ
+  FAILED
+}
+
+enum RuleKind {
+  DOCUMENT_REQUIREMENT
+  VALIDATION
+  CLASSIFICATION
+  ROUTING
+  ESCALATION
+}
+
+enum ConsentPurpose {
+  CLAIM_PROCESSING
+  CLINICAL_DOCUMENT_SHARING
+  PAYER_COMMUNICATION
+  ANALYTICS
+  BENCHMARKING
+}
+
+enum ConsentState {
+  GRANTED
+  WITHDRAWN
+  EXPIRED
+}
+
+enum ItemPayability {
+  PAYABLE
+  NON_PAYABLE
+  PATIENT_BORNE
+  UNDER_REVIEW
+}
+
+enum AiOutcome {
+  ACCEPTED
+  EDITED
+  REJECTED
+  PENDING_REVIEW
+}
+
+// ═══════════════════════════════════════════════════════════════════
+//  1 · ORGANISATION
+// ═══════════════════════════════════════════════════════════════════
+
+model HospitalGroup {
+  id        String     @id @default(cuid())
+  name      String
+  legalName String?    @map("legal_name")
+  settings  Json       @default("{}")
+  createdAt DateTime   @default(now()) @map("created_at")
+  updatedAt DateTime   @updatedAt @map("updated_at")
+  hospitals Hospital[]
+
+  @@map("hospital_group")
+}
+
+model Hospital {
+  id         String        @id @default(cuid())
+  groupId    String        @map("group_id")
+  name       String
+  hfrId      String?       @unique @map("hfr_id")
+  rohiniId   String?       @map("rohini_id")
+  city       String?
+  state      String?
+  settings   Json          @default("{}")
+  createdAt  DateTime      @default(now()) @map("created_at")
+  updatedAt  DateTime      @updatedAt @map("updated_at")
+  group      HospitalGroup @relation(fields: [groupId], references: [id])
+  facilities Facility[]
+
+  @@index([groupId])
+  @@map("hospital")
+}
+
+model Facility {
+  id          String          @id @default(cuid())
+  hospitalId  String          @map("hospital_id")
+  code        String
+  name        String
+  bedCount    Int?            @map("bed_count")
+  timezone    String          @default("Asia/Kolkata")
+  isActive    Boolean         @default(true) @map("is_active")
+  createdAt   DateTime        @default(now()) @map("created_at")
+  updatedAt   DateTime        @updatedAt @map("updated_at")
+  hospital    Hospital        @relation(fields: [hospitalId], references: [id])
+  departments Department[]
+  cases       InsuranceCase[]
+
+  @@unique([hospitalId, code])
+  @@index([hospitalId])
+  @@map("facility")
+}
+
+model Department {
+  id         String   @id @default(cuid())
+  facilityId String   @map("facility_id")
+  code       String
+  name       String
+  kind       String?
+  facility   Facility @relation(fields: [facilityId], references: [id])
+
+  @@unique([facilityId, code])
+  @@index([facilityId])
+  @@map("department")
+}
+
+model User {
+  id           String           @id @default(cuid())
+  subject      String           @unique
+  email        String           @unique
+  displayName  String           @map("display_name")
+  phone        String?
+  passwordHash String?          @map("password_hash")
+  isActive     Boolean          @default(true) @map("is_active")
+  lastLoginAt  DateTime?        @map("last_login_at")
+  createdAt    DateTime         @default(now()) @map("created_at")
+  updatedAt    DateTime         @updatedAt @map("updated_at")
+  roleScopes   UserRoleScope[]
+  assignments  CaseAssignment[]
+  tasks        Task[]           @relation("TaskAssignee")
+
+  @@map("app_user")
+}
+
+model Role {
+  id          String           @id @default(cuid())
+  key         String           @unique
+  name        String
+  description String?
+  isSystem    Boolean          @default(false) @map("is_system")
+  permissions RolePermission[]
+  roleScopes  UserRoleScope[]
+
+  @@map("role")
+}
+
+model Permission {
+  id          String           @id @default(cuid())
+  key         String           @unique
+  description String?
+  roles       RolePermission[]
+
+  @@map("permission")
+}
+
+model RolePermission {
+  roleId       String     @map("role_id")
+  permissionId String     @map("permission_id")
+  role         Role       @relation(fields: [roleId], references: [id], onDelete: Cascade)
+  permission   Permission @relation(fields: [permissionId], references: [id], onDelete: Cascade)
+
+  @@id([roleId, permissionId])
+  @@map("role_permission")
+}
+
+model UserRoleScope {
+  id           String    @id @default(cuid())
+  userId       String    @map("user_id")
+  roleId       String    @map("role_id")
+  groupId      String?   @map("group_id")
+  hospitalId   String?   @map("hospital_id")
+  facilityId   String?   @map("facility_id")
+  departmentId String?   @map("department_id")
+  grantedBy    String?   @map("granted_by")
+  grantedAt    DateTime  @default(now()) @map("granted_at")
+  expiresAt    DateTime? @map("expires_at")
+  user         User      @relation(fields: [userId], references: [id], onDelete: Cascade)
+  role         Role      @relation(fields: [roleId], references: [id])
+
+  @@index([userId])
+  @@index([facilityId])
+  @@map("user_role_scope")
+}
+
+// ═══════════════════════════════════════════════════════════════════
+//  2 · PATIENT & CLINICAL
+// ═══════════════════════════════════════════════════════════════════
+
+model Patient {
+  id             String          @id @default(cuid())
+  facilityId     String          @map("facility_id")
+  uhid           String
+  hisPatientId   String?         @map("his_patient_id")
+  abhaNumber     String?         @map("abha_number")
+  fullName       String          @map("full_name")
+  dateOfBirth    DateTime?       @map("date_of_birth") @db.Date
+  gender         String?
+  phone          String?
+  address        Json?
+  email          String?
+  registeredById String?         @map("registered_by_id")
+  createdAt      DateTime        @default(now()) @map("created_at")
+  updatedAt      DateTime        @updatedAt @map("updated_at")
+  admissions     Admission[]
+  members        Member[]
+  cases          InsuranceCase[]
+
+  @@unique([facilityId, uhid])
+  @@index([facilityId, fullName])
+  @@map("patient")
+}
+
+model Admission {
+  id                String          @id @default(cuid())
+  facilityId        String          @map("facility_id")
+  patientId         String          @map("patient_id")
+  ipNumber          String          @map("ip_number")
+  hisAdmissionId    String?         @map("his_admission_id")
+  admissionType     AdmissionType   @map("admission_type")
+  admittedAt        DateTime        @map("admitted_at")
+  dischargedAt      DateTime?       @map("discharged_at")
+  wardCode          String?         @map("ward_code")
+  roomClass         String?         @map("room_class")
+  roomTariff        Decimal?        @map("room_tariff") @db.Decimal(14, 2)
+  expectedLosDays   Int?            @map("expected_los_days")
+  departmentId      String?         @map("department_id")
+  treatingDoctorId  String?         @map("treating_doctor_id")
+  referringDoctorId String?         @map("referring_doctor_id")
+  patient           Patient         @relation(fields: [patientId], references: [id])
+  encounters        Encounter[]
+  diagnoses         Diagnosis[]
+  procedures        Procedure[]
+  cases             InsuranceCase[]
+  bills             Bill[]
+
+  @@unique([facilityId, ipNumber])
+  @@index([facilityId, admittedAt])
+  @@map("admission")
+}
+
+model Encounter {
+  id          String    @id @default(cuid())
+  facilityId  String    @map("facility_id")
+  admissionId String    @map("admission_id")
+  kind        String
+  occurredAt  DateTime  @map("occurred_at")
+  data        Json      @default("{}")
+  admission   Admission @relation(fields: [admissionId], references: [id])
+
+  @@index([facilityId, admissionId])
+  @@map("encounter")
+}
+
+model Diagnosis {
+  id            String    @id @default(cuid())
+  facilityId    String    @map("facility_id")
+  admissionId   String    @map("admission_id")
+  code          String
+  codeSystem    String    @default("ICD-10") @map("code_system")
+  description   String
+  isPrimary     Boolean   @default(false) @map("is_primary")
+  isProvisional Boolean   @default(true) @map("is_provisional")
+  recordedAt    DateTime  @default(now()) @map("recorded_at")
+  admission     Admission @relation(fields: [admissionId], references: [id])
+
+  @@index([facilityId, admissionId])
+  @@index([code])
+  @@map("diagnosis")
+}
+
+model Procedure {
+  id          String    @id @default(cuid())
+  facilityId  String    @map("facility_id")
+  admissionId String    @map("admission_id")
+  code        String
+  codeSystem  String    @default("PMJAY") @map("code_system")
+  description String
+  performedAt DateTime? @map("performed_at")
+  surgeonId   String?   @map("surgeon_id")
+  isPlanned   Boolean   @default(true) @map("is_planned")
+  admission   Admission @relation(fields: [admissionId], references: [id])
+
+  @@index([facilityId, admissionId])
+  @@index([code])
+  @@map("procedure")
+}
+
+model Practitioner {
+  id             String  @id @default(cuid())
+  facilityId     String  @map("facility_id")
+  hprId          String? @map("hpr_id")
+  fullName       String  @map("full_name")
+  registrationNo String? @map("registration_no")
+  speciality     String?
+  departmentId   String? @map("department_id")
+  isActive       Boolean @default(true) @map("is_active")
+
+  @@index([facilityId])
+  @@map("practitioner")
+}
+
+model ClinicalDocument {
+  id           String       @id @default(cuid())
+  facilityId   String       @map("facility_id")
+  admissionId  String       @map("admission_id")
+  documentId   String       @map("document_id")
+  kind         DocumentType
+  authoredById String?      @map("authored_by_id")
+  authoredAt   DateTime?    @map("authored_at")
+  signedAt     DateTime?    @map("signed_at")
+  document     Document     @relation(fields: [documentId], references: [id])
+
+  @@index([facilityId, admissionId])
+  @@map("clinical_document")
+}
+
+model Investigation {
+  id            String    @id @default(cuid())
+  facilityId    String    @map("facility_id")
+  admissionId   String    @map("admission_id")
+  code          String?
+  name          String
+  orderedAt     DateTime? @map("ordered_at")
+  resultedAt    DateTime? @map("resulted_at")
+  documentId    String?   @map("document_id")
+  resultSummary String?   @map("result_summary")
+
+  @@index([facilityId, admissionId])
+  @@map("investigation")
+}
+
+// ═══════════════════════════════════════════════════════════════════
+//  3 · INSURANCE
+// ═══════════════════════════════════════════════════════════════════
+
+model Payer {
+  id                  String               @id @default(cuid())
+  type                PayerType
+  code                String               @unique
+  name                String
+  nhcxParticipantCode String?              @map("nhcx_participant_code")
+  irdaiRegNo          String?              @map("irdai_reg_no")
+  escalationJson      Json                 @default("{}") @map("escalation_json")
+  isActive            Boolean              @default(true) @map("is_active")
+  insurer             Insurer?
+  tpa                 Tpa?
+  scheme              Scheme?
+  corporate           Corporate?
+  contracts           PayerContract[]
+  channels            IntegrationChannel[]
+  policies            Policy[]
+  cases               InsuranceCase[]
+
+  @@map("payer")
+}
+
+model Insurer {
+  id      String @id @default(cuid())
+  payerId String @unique @map("payer_id")
+  name    String
+  payer   Payer  @relation(fields: [payerId], references: [id])
+
+  @@map("insurer")
+}
+
+model Tpa {
+  id        String  @id @default(cuid())
+  payerId   String  @unique @map("payer_id")
+  name      String
+  licenceNo String? @map("licence_no")
+  payer     Payer   @relation(fields: [payerId], references: [id])
+
+  @@map("tpa")
+}
+
+model Scheme {
+  id         String  @id @default(cuid())
+  payerId    String  @unique @map("payer_id")
+  name       String
+  schemeCode String  @map("scheme_code")
+  state      String?
+  payer      Payer   @relation(fields: [payerId], references: [id])
+
+  @@map("scheme")
+}
+
+model Corporate {
+  id            String  @id @default(cuid())
+  payerId       String  @unique @map("payer_id")
+  name          String
+  groupPolicyNo String? @map("group_policy_no")
+  payer         Payer   @relation(fields: [payerId], references: [id])
+
+  @@map("corporate")
+}
+
+model Policy {
+  id                   String       @id @default(cuid())
+  facilityId           String       @map("facility_id")
+  payerId              String       @map("payer_id")
+  policyNumber         String       @map("policy_number")
+  productName          String?      @map("product_name")
+  policyType           String?      @map("policy_type")
+  holderName           String?      @map("holder_name")
+  corporateName        String?      @map("corporate_name")
+  sumInsured           Decimal?     @map("sum_insured") @db.Decimal(14, 2)
+  startDate            DateTime?    @map("start_date") @db.Date
+  endDate              DateTime?    @map("end_date") @db.Date
+  documentId           String?      @map("document_id")
+  coverageJson         Json         @default("{}") @map("coverage_json")
+  extractionConfidence Decimal?     @map("extraction_confidence") @db.Decimal(4, 3)
+  confirmedById        String?      @map("confirmed_by_id")
+  confirmedAt          DateTime?    @map("confirmed_at")
+  payer                Payer        @relation(fields: [payerId], references: [id])
+  members              Member[]
+  rules                PolicyRule[]
+  coverages            Coverage[]
+
+  @@index([facilityId, policyNumber])
+  @@map("policy")
+}
+
+model PolicyRule {
+  id               String  @id @default(cuid())
+  facilityId       String  @map("facility_id")
+  policyId         String  @map("policy_id")
+  kind             String
+  appliesTo        Json    @default("{}") @map("applies_to")
+  value            Json    @default("{}")
+  clauseRef        String? @map("clause_ref")
+  sourceDocumentId String? @map("source_document_id")
+  policy           Policy  @relation(fields: [policyId], references: [id], onDelete: Cascade)
+
+  @@index([facilityId, policyId, kind])
+  @@map("policy_rule")
+}
+
+model Member {
+  id             String   @id @default(cuid())
+  facilityId     String   @map("facility_id")
+  policyId       String   @map("policy_id")
+  patientId      String?  @map("patient_id")
+  memberId       String   @map("member_id")
+  employeeId     String?  @map("employee_id")
+  relationship   String?
+  cardDocumentId String?  @map("card_document_id")
+  policy         Policy   @relation(fields: [policyId], references: [id])
+  patient        Patient? @relation(fields: [patientId], references: [id])
+
+  @@index([facilityId, memberId])
+  @@map("member")
+}
+
+model Coverage {
+  id                String   @id @default(cuid())
+  facilityId        String   @map("facility_id")
+  policyId          String   @map("policy_id")
+  checkedAt         DateTime @default(now()) @map("checked_at")
+  isActive          Boolean  @map("is_active")
+  isNetworkHospital Boolean? @map("is_network_hospital")
+  sumInsured        Decimal? @map("sum_insured") @db.Decimal(14, 2)
+  availableBalance  Decimal? @map("available_balance") @db.Decimal(14, 2)
+  roomEntitlement   Decimal? @map("room_entitlement") @db.Decimal(14, 2)
+  coPayPercent      Decimal? @map("co_pay_percent") @db.Decimal(5, 2)
+  deductible        Decimal? @db.Decimal(14, 2)
+  sourceMap         Json     @default("{}") @map("source_map")
+  policy            Policy   @relation(fields: [policyId], references: [id])
+
+  @@index([facilityId, policyId])
+  @@map("coverage")
+}
+
+model PayerContract {
+  id                   String           @id @default(cuid())
+  facilityId           String           @map("facility_id")
+  payerId              String           @map("payer_id")
+  contractNo           String?          @map("contract_no")
+  version              Int              @default(1)
+  effectiveFrom        DateTime         @map("effective_from") @db.Date
+  effectiveTo          DateTime?        @map("effective_to") @db.Date
+  slaJson              Json             @default("{}") @map("sla_json")
+  submissionWindowDays Int?             @map("submission_window_days")
+  appealWindowDays     Int?             @map("appeal_window_days")
+  documentId           String?          @map("document_id")
+  payer                Payer            @relation(fields: [payerId], references: [id])
+  tariffs              Tariff[]
+  packages             Package[]
+  nonPayables          NonPayableItem[]
+
+  @@unique([facilityId, payerId, version])
+  @@index([facilityId, payerId])
+  @@map("payer_contract")
+}
+
+model Tariff {
+  id          String        @id @default(cuid())
+  facilityId  String        @map("facility_id")
+  contractId  String        @map("contract_id")
+  serviceCode String        @map("service_code")
+  serviceName String        @map("service_name")
+  category    String?
+  rate        Decimal       @db.Decimal(14, 2)
+  unit        String?
+  roomClass   String?       @map("room_class")
+  contract    PayerContract @relation(fields: [contractId], references: [id], onDelete: Cascade)
+
+  @@unique([contractId, serviceCode, roomClass])
+  @@index([facilityId, serviceCode])
+  @@map("tariff")
+}
+
+model Package {
+  id            String        @id @default(cuid())
+  facilityId    String        @map("facility_id")
+  contractId    String        @map("contract_id")
+  packageCode   String        @map("package_code")
+  packageName   String        @map("package_name")
+  procedureCode String?       @map("procedure_code")
+  rate          Decimal       @db.Decimal(14, 2)
+  losDays       Int?          @map("los_days")
+  inclusions    Json          @default("[]")
+  exclusions    Json          @default("[]")
+  contract      PayerContract @relation(fields: [contractId], references: [id], onDelete: Cascade)
+
+  @@unique([contractId, packageCode])
+  @@index([facilityId, procedureCode])
+  @@map("package")
+}
+
+model NonPayableItem {
+  id          String         @id @default(cuid())
+  facilityId  String         @map("facility_id")
+  contractId  String?        @map("contract_id")
+  itemCode    String?        @map("item_code")
+  itemPattern String?        @map("item_pattern")
+  category    String?
+  reason      String?
+  contract    PayerContract? @relation(fields: [contractId], references: [id], onDelete: Cascade)
+
+  @@index([facilityId, itemCode])
+  @@map("non_payable_item")
+}
+
+// ═══════════════════════════════════════════════════════════════════
+//  4 · CASE (the aggregate root)
+// ═══════════════════════════════════════════════════════════════════
+
+model InsuranceCase {
+  id               String             @id @default(cuid())
+  facilityId       String             @map("facility_id")
+  caseNumber       String             @map("case_number")
+  state            CaseState          @default(REGISTERED)
+  mode             CaseMode           @default(CASHLESS)
+  patientId        String             @map("patient_id")
+  admissionId      String?            @map("admission_id")
+  payerId          String             @map("payer_id")
+  policyId         String?            @map("policy_id")
+  memberId         String?            @map("member_id")
+  estimatedAmount  Decimal?           @map("estimated_amount") @db.Decimal(14, 2)
+  approvedAmount   Decimal?           @map("approved_amount") @db.Decimal(14, 2)
+  claimedAmount    Decimal?           @map("claimed_amount") @db.Decimal(14, 2)
+  settledAmount    Decimal?           @map("settled_amount") @db.Decimal(14, 2)
+  receivedAmount   Decimal?           @map("received_amount") @db.Decimal(14, 2)
+  patientLiability Decimal?           @map("patient_liability") @db.Decimal(14, 2)
+  openedAt         DateTime           @default(now()) @map("opened_at")
+  closedAt         DateTime?          @map("closed_at")
+  workflowId       String?            @map("workflow_id")
+  intakeKind       IntakeKind?        @map("intake_kind")
+  intakeById       String?            @map("intake_by_id")
+  claimRequestedAt DateTime?          @map("claim_requested_at")
+  dischargedOn     DateTime?          @map("discharged_on") @db.Date
+  finalBillAmount  Decimal?           @map("final_bill_amount") @db.Decimal(14, 2)
+  facility         Facility           @relation(fields: [facilityId], references: [id])
+  patient          Patient            @relation(fields: [patientId], references: [id])
+  admission        Admission?         @relation(fields: [admissionId], references: [id])
+  payer            Payer              @relation(fields: [payerId], references: [id])
+  events           CaseEvent[]
+  assignments      CaseAssignment[]
+  notes            CaseNote[]
+  eligibility      EligibilityCheck[]
+  preauths         PreAuthorization[]
+  enhancements     Enhancement[]
+  dischargeReqs    DischargeRequest[]
+  claims           Claim[]
+  payerQueries     PayerQuery[]
+  bills            Bill[]
+  payments         Payment[]
+  tasks            Task[]
+  slaClocks        SlaClock[]
+  consents         ConsentRecord[]
+
+  @@unique([facilityId, caseNumber])
+  @@index([facilityId, state])
+  @@index([facilityId, payerId, state])
+  @@index([facilityId, openedAt])
+  @@index([patientId])
+  @@map("insurance_case")
+}
+
+model CaseEvent {
+  id            String        @id @default(cuid())
+  facilityId    String        @map("facility_id")
+  caseId        String        @map("case_id")
+  sequence      Int
+  type          String
+  occurredAt    DateTime      @default(now()) @map("occurred_at")
+  actorUserId   String?       @map("actor_user_id")
+  actorRole     String?       @map("actor_role")
+  actorIp       String?       @map("actor_ip")
+  fromState     CaseState?    @map("from_state")
+  toState       CaseState?    @map("to_state")
+  payload       Json          @default("{}")
+  reason        String?
+  correlationId String?       @map("correlation_id")
+  prevHash      String?       @map("prev_hash")
+  hash          String
+  case          InsuranceCase @relation(fields: [caseId], references: [id])
+
+  @@unique([caseId, sequence])
+  @@index([facilityId, occurredAt])
+  @@index([caseId, occurredAt])
+  @@index([type])
+  @@map("case_event")
+}
+
+model CaseAssignment {
+  id           String        @id @default(cuid())
+  facilityId   String        @map("facility_id")
+  caseId       String        @map("case_id")
+  userId       String        @map("user_id")
+  role         String
+  assignedAt   DateTime      @default(now()) @map("assigned_at")
+  unassignedAt DateTime?     @map("unassigned_at")
+  case         InsuranceCase @relation(fields: [caseId], references: [id])
+  user         User          @relation(fields: [userId], references: [id])
+
+  @@index([facilityId, userId, unassignedAt])
+  @@index([caseId])
+  @@map("case_assignment")
+}
+
+model CaseNote {
+  id         String        @id @default(cuid())
+  facilityId String        @map("facility_id")
+  caseId     String        @map("case_id")
+  authorId   String        @map("author_id")
+  body       String
+  isInternal Boolean       @default(true) @map("is_internal")
+  createdAt  DateTime      @default(now()) @map("created_at")
+  case       InsuranceCase @relation(fields: [caseId], references: [id])
+
+  @@index([caseId, createdAt])
+  @@map("case_note")
+}
+
+// ═══════════════════════════════════════════════════════════════════
+//  5 · AUTHORISATION
+// ═══════════════════════════════════════════════════════════════════
+
+model EligibilityCheck {
+  id                  String        @id @default(cuid())
+  facilityId          String        @map("facility_id")
+  caseId              String        @map("case_id")
+  channel             Channel
+  requestedAt         DateTime      @default(now()) @map("requested_at")
+  respondedAt         DateTime?     @map("responded_at")
+  isEligible          Boolean?      @map("is_eligible")
+  confidence          String?
+  expectedCoverageMin Decimal?      @map("expected_coverage_min") @db.Decimal(14, 2)
+  expectedCoverageMax Decimal?      @map("expected_coverage_max") @db.Decimal(14, 2)
+  warnings            Json          @default("[]")
+  rawRequest          Json?         @map("raw_request")
+  rawResponse         Json?         @map("raw_response")
+  correlationId       String?       @map("correlation_id")
+  case                InsuranceCase @relation(fields: [caseId], references: [id])
+
+  @@index([facilityId, caseId])
+  @@map("eligibility_check")
+}
+
+model PreAuthorization {
+  id               String            @id @default(cuid())
+  facilityId       String            @map("facility_id")
+  caseId           String            @map("case_id")
+  referenceNo      String            @map("reference_no")
+  payerReferenceNo String?           @map("payer_reference_no")
+  state            SubmissionState   @default(DRAFT)
+  channel          Channel?
+  requestedAmount  Decimal           @map("requested_amount") @db.Decimal(14, 2)
+  submittedAt      DateTime?         @map("submitted_at")
+  acknowledgedAt   DateTime?         @map("acknowledged_at")
+  submittedById    String?           @map("submitted_by_id")
+  validationJson   Json              @default("{}") @map("validation_json")
+  fhirBundle       Json?             @map("fhir_bundle")
+  bundleHash       String?           @map("bundle_hash")
+  correlationId    String?           @map("correlation_id")
+  apiCallId        String?           @map("api_call_id")
+  case             InsuranceCase     @relation(fields: [caseId], references: [id])
+  items            PreAuthItem[]
+  documents        PreAuthDocument[]
+  responses        PreAuthResponse[]
+  form             PreAuthForm?
+  createdAt        DateTime          @default(now()) @map("created_at")
+
+  @@unique([facilityId, referenceNo])
+  @@index([facilityId, caseId])
+  @@index([correlationId])
+  @@map("preauthorization")
+}
+
+// The cashless request form as the hospital desk fills it on the portal —
+// the clinical and admission content of IRDAI's standard pre-auth request.
+// Cost lines are PreAuthItem rows; this holds everything that is not money.
+model PreAuthForm {
+  id                       String           @id @default(cuid())
+  facilityId               String           @map("facility_id")
+  preAuthId                String           @unique @map("preauth_id")
+  doctorName               String           @map("doctor_name")
+  doctorRegistrationNo     String?          @map("doctor_registration_no")
+  doctorContact            String?          @map("doctor_contact")
+  presentingComplaints     String           @map("presenting_complaints")
+  clinicalFindings         String?          @map("clinical_findings")
+  ailmentDurationDays      Int?             @map("ailment_duration_days")
+  firstConsultationDate    DateTime?        @map("first_consultation_date") @db.Date
+  pastHistory              String?          @map("past_history")
+  provisionalDiagnosis     String           @map("provisional_diagnosis")
+  icd10Code                String?          @map("icd10_code")
+  lineOfTreatment          String[]         @map("line_of_treatment")
+  treatmentDetails         String?          @map("treatment_details")
+  surgeryName              String?          @map("surgery_name")
+  icd10PcsCode             String?          @map("icd10_pcs_code")
+  isInjury                 Boolean          @default(false) @map("is_injury")
+  injuryCause              String?          @map("injury_cause")
+  injuryDate               DateTime?        @map("injury_date") @db.Date
+  isRoadAccident           Boolean          @default(false) @map("is_road_accident")
+  reportedToPolice         Boolean          @default(false) @map("reported_to_police")
+  firNumber                String?          @map("fir_number")
+  substanceInvolved        Boolean          @default(false) @map("substance_involved")
+  isMaternity              Boolean          @default(false) @map("is_maternity")
+  gravida                  Int?
+  para                     Int?
+  living                   Int?
+  abortion                 Int?
+  expectedDeliveryDate     DateTime?        @map("expected_delivery_date") @db.Date
+  admissionAt              DateTime         @map("admission_at")
+  admissionType            AdmissionType    @map("admission_type")
+  ipNumber                 String?          @map("ip_number")
+  chronicConditions        String[]         @map("chronic_conditions")
+  expectedStayDays         Int              @map("expected_stay_days")
+  icuDays                  Int              @default(0) @map("icu_days")
+  roomType                 String           @map("room_type")
+  patientDeclarationSigned Boolean          @map("patient_declaration_signed")
+  doctorDeclarationSigned  Boolean          @map("doctor_declaration_signed")
+  createdById              String?          @map("created_by_id")
+  createdAt                DateTime         @default(now()) @map("created_at")
+  preAuth                  PreAuthorization @relation(fields: [preAuthId], references: [id], onDelete: Cascade)
+
+  @@index([facilityId])
+  @@map("preauth_form")
+}
+
+model PreAuthItem {
+  id          String           @id @default(cuid())
+  facilityId  String           @map("facility_id")
+  preAuthId   String           @map("preauth_id")
+  code        String?
+  description String
+  quantity    Decimal          @default(1) @db.Decimal(10, 2)
+  unitRate    Decimal?         @map("unit_rate") @db.Decimal(14, 2)
+  amount      Decimal          @db.Decimal(14, 2)
+  preAuth     PreAuthorization @relation(fields: [preAuthId], references: [id], onDelete: Cascade)
+
+  @@index([preAuthId])
+  @@map("preauth_item")
+}
+
+model PreAuthDocument {
+  id          String           @id @default(cuid())
+  facilityId  String           @map("facility_id")
+  preAuthId   String           @map("preauth_id")
+  documentId  String           @map("document_id")
+  versionHash String           @map("version_hash")
+  preAuth     PreAuthorization @relation(fields: [preAuthId], references: [id], onDelete: Cascade)
+  document    Document         @relation(fields: [documentId], references: [id])
+
+  @@unique([preAuthId, documentId, versionHash])
+  @@map("preauth_document")
+}
+
+model PreAuthResponse {
+  id             String           @id @default(cuid())
+  facilityId     String           @map("facility_id")
+  preAuthId      String           @map("preauth_id")
+  decision       AuthDecision
+  approvedAmount Decimal?         @map("approved_amount") @db.Decimal(14, 2)
+  receivedAt     DateTime         @default(now()) @map("received_at")
+  channel        Channel?
+  varianceJson   Json             @default("[]") @map("variance_json")
+  rawResponse    Json?            @map("raw_response")
+  remarks        String?
+  recordedById   String?          @map("recorded_by_id")
+  preAuth        PreAuthorization @relation(fields: [preAuthId], references: [id], onDelete: Cascade)
+
+  @@index([facilityId, preAuthId])
+  @@map("preauth_response")
+}
+
+model Enhancement {
+  id               String                @id @default(cuid())
+  facilityId       String                @map("facility_id")
+  caseId           String                @map("case_id")
+  parentPreAuthId  String?               @map("parent_preauth_id")
+  referenceNo      String                @map("reference_no")
+  state            SubmissionState       @default(DRAFT)
+  triggerReason    String?               @map("trigger_reason")
+  additionalAmount Decimal               @map("additional_amount") @db.Decimal(14, 2)
+  revisedTotal     Decimal?              @map("revised_total") @db.Decimal(14, 2)
+  justification    String?
+  submittedAt      DateTime?             @map("submitted_at")
+  correlationId    String?               @map("correlation_id")
+  case             InsuranceCase         @relation(fields: [caseId], references: [id])
+  responses        EnhancementResponse[]
+
+  @@unique([facilityId, referenceNo])
+  @@index([facilityId, caseId])
+  @@map("enhancement")
+}
+
+model EnhancementResponse {
+  id             String       @id @default(cuid())
+  facilityId     String       @map("facility_id")
+  enhancementId  String       @map("enhancement_id")
+  decision       AuthDecision
+  approvedAmount Decimal?     @map("approved_amount") @db.Decimal(14, 2)
+  receivedAt     DateTime     @default(now()) @map("received_at")
+  varianceJson   Json         @default("[]") @map("variance_json")
+  rawResponse    Json?        @map("raw_response")
+  enhancement    Enhancement  @relation(fields: [enhancementId], references: [id], onDelete: Cascade)
+
+  @@index([enhancementId])
+  @@map("enhancement_response")
+}
+
+model DischargeRequest {
+  id              String               @id @default(cuid())
+  facilityId      String               @map("facility_id")
+  caseId          String               @map("case_id")
+  referenceNo     String               @map("reference_no")
+  state           SubmissionState      @default(DRAFT)
+  readinessJson   Json                 @default("[]") @map("readiness_json")
+  finalBillAmount Decimal?             @map("final_bill_amount") @db.Decimal(14, 2)
+  submittedAt     DateTime?            @map("submitted_at")
+  correlationId   String?              @map("correlation_id")
+  case            InsuranceCase        @relation(fields: [caseId], references: [id])
+  finalAuths      FinalAuthorization[]
+
+  @@unique([facilityId, referenceNo])
+  @@index([facilityId, caseId])
+  @@map("discharge_request")
+}
+
+model FinalAuthorization {
+  id                 String           @id @default(cuid())
+  facilityId         String           @map("facility_id")
+  dischargeRequestId String           @map("discharge_request_id")
+  decision           AuthDecision
+  authorisedAmount   Decimal?         @map("authorised_amount") @db.Decimal(14, 2)
+  patientPayable     Decimal?         @map("patient_payable") @db.Decimal(14, 2)
+  receivedAt         DateTime         @default(now()) @map("received_at")
+  varianceJson       Json             @default("[]") @map("variance_json")
+  rawResponse        Json?            @map("raw_response")
+  dischargeRequest   DischargeRequest @relation(fields: [dischargeRequestId], references: [id], onDelete: Cascade)
+
+  @@index([dischargeRequestId])
+  @@map("final_authorization")
+}
+
+// ═══════════════════════════════════════════════════════════════════
+//  6 · CLAIM
+// ═══════════════════════════════════════════════════════════════════
+
+model Claim {
+  id                 String            @id @default(cuid())
+  facilityId         String            @map("facility_id")
+  caseId             String            @map("case_id")
+  claimNumber        String            @map("claim_number")
+  payerClaimNo       String?           @map("payer_claim_no")
+  state              SubmissionState   @default(DRAFT)
+  claimedAmount      Decimal           @map("claimed_amount") @db.Decimal(14, 2)
+  approvedAmount     Decimal?          @map("approved_amount") @db.Decimal(14, 2)
+  qcJson             Json              @default("{}") @map("qc_json")
+  qcOverrideJson     Json?             @map("qc_override_json")
+  fhirBundle         Json?             @map("fhir_bundle")
+  bundleHash         String?           @map("bundle_hash")
+  submissionDeadline DateTime?         @map("submission_deadline")
+  case               InsuranceCase     @relation(fields: [caseId], references: [id])
+  items              ClaimItem[]
+  documents          ClaimDocument[]
+  submissions        ClaimSubmission[]
+  responses          ClaimResponse[]
+  denials            Denial[]
+  payments           Payment[]
+
+  @@unique([facilityId, claimNumber])
+  @@index([facilityId, caseId])
+  @@index([facilityId, state])
+  @@map("claim")
+}
+
+model ClaimItem {
+  id              String         @id @default(cuid())
+  facilityId      String         @map("facility_id")
+  claimId         String         @map("claim_id")
+  billItemId      String?        @map("bill_item_id")
+  code            String?
+  description     String
+  quantity        Decimal        @default(1) @db.Decimal(10, 2)
+  unitRate        Decimal?       @map("unit_rate") @db.Decimal(14, 2)
+  claimedAmount   Decimal        @map("claimed_amount") @db.Decimal(14, 2)
+  allowedAmount   Decimal?       @map("allowed_amount") @db.Decimal(14, 2)
+  deductedAmount  Decimal?       @map("deducted_amount") @db.Decimal(14, 2)
+  deductionReason String?        @map("deduction_reason")
+  payability      ItemPayability @default(PAYABLE)
+  claim           Claim          @relation(fields: [claimId], references: [id], onDelete: Cascade)
+
+  @@index([claimId])
+  @@map("claim_item")
+}
+
+model ClaimDocument {
+  id          String   @id @default(cuid())
+  facilityId  String   @map("facility_id")
+  claimId     String   @map("claim_id")
+  documentId  String   @map("document_id")
+  versionHash String   @map("version_hash")
+  claim       Claim    @relation(fields: [claimId], references: [id], onDelete: Cascade)
+  document    Document @relation(fields: [documentId], references: [id])
+
+  @@unique([claimId, documentId, versionHash])
+  @@map("claim_document")
+}
+
+model ClaimSubmission {
+  id             String    @id @default(cuid())
+  facilityId     String    @map("facility_id")
+  claimId        String    @map("claim_id")
+  attempt        Int       @default(1)
+  channel        Channel
+  submittedAt    DateTime  @default(now()) @map("submitted_at")
+  acknowledgedAt DateTime? @map("acknowledged_at")
+  correlationId  String?   @map("correlation_id")
+  apiCallId      String?   @map("api_call_id")
+  requestHash    String?   @map("request_hash")
+  errorJson      Json?     @map("error_json")
+  claim          Claim     @relation(fields: [claimId], references: [id], onDelete: Cascade)
+
+  @@index([claimId])
+  @@index([correlationId])
+  @@map("claim_submission")
+}
+
+model ClaimResponse {
+  id             String       @id @default(cuid())
+  facilityId     String       @map("facility_id")
+  claimId        String       @map("claim_id")
+  decision       AuthDecision
+  approvedAmount Decimal?     @map("approved_amount") @db.Decimal(14, 2)
+  deductedAmount Decimal?     @map("deducted_amount") @db.Decimal(14, 2)
+  receivedAt     DateTime     @default(now()) @map("received_at")
+  varianceJson   Json         @default("[]") @map("variance_json")
+  rawResponse    Json?        @map("raw_response")
+  claim          Claim        @relation(fields: [claimId], references: [id], onDelete: Cascade)
+
+  @@index([claimId])
+  @@map("claim_response")
+}
+
+model PayerQuery {
+  id                String          @id @default(cuid())
+  facilityId        String          @map("facility_id")
+  caseId            String          @map("case_id")
+  queryNumber       String          @map("query_number")
+  payerQueryRef     String?         @map("payer_query_ref")
+  stage             String
+  category          QueryCategory
+  state             QueryState      @default(OPEN)
+  askText           String          @map("ask_text")
+  receivedAt        DateTime        @default(now()) @map("received_at")
+  dueAt             DateTime?       @map("due_at")
+  ownerUserId       String?         @map("owner_user_id")
+  ownerDepartmentId String?         @map("owner_department_id")
+  closedAt          DateTime?       @map("closed_at")
+  channel           Channel?
+  correlationId     String?         @map("correlation_id")
+  rawRequest        Json?           @map("raw_request")
+  fromPayer         Boolean         @default(true) @map("from_payer")
+  raisedById        String?         @map("raised_by_id")
+  case              InsuranceCase   @relation(fields: [caseId], references: [id])
+  responses         QueryResponse[]
+
+  @@unique([facilityId, queryNumber])
+  @@index([facilityId, state, dueAt])
+  @@index([caseId])
+  @@map("payer_query")
+}
+
+model QueryResponse {
+  id                      String     @id @default(cuid())
+  facilityId              String     @map("facility_id")
+  queryId                 String     @map("query_id")
+  bodyText                String     @map("body_text")
+  aiInvocationId          String?    @map("ai_invocation_id")
+  draftedById             String?    @map("drafted_by_id")
+  reviewedById            String?    @map("reviewed_by_id")
+  reviewedAt              DateTime?  @map("reviewed_at")
+  requiresClinicalSignoff Boolean    @default(false) @map("requires_clinical_signoff")
+  signedById              String?    @map("signed_by_id")
+  signedAt                DateTime?  @map("signed_at")
+  sentAt                  DateTime?  @map("sent_at")
+  documentIds             String[]   @map("document_ids")
+  createdAt               DateTime   @default(now()) @map("created_at")
+  query                   PayerQuery @relation(fields: [queryId], references: [id], onDelete: Cascade)
+
+  @@index([queryId])
+  @@map("query_response")
+}
+
+model Denial {
+  id                  String         @id @default(cuid())
+  facilityId          String         @map("facility_id")
+  claimId             String         @map("claim_id")
+  deniedAmount        Decimal        @map("denied_amount") @db.Decimal(14, 2)
+  isPartial           Boolean        @default(false) @map("is_partial")
+  payerReasonText     String?        @map("payer_reason_text")
+  policyClauseRef     String?        @map("policy_clause_ref")
+  assessmentJson      Json           @default("{}") @map("assessment_json")
+  assessedRecoverable Decimal?       @map("assessed_recoverable") @db.Decimal(14, 2)
+  appealViability     String?        @map("appeal_viability")
+  appealWindowEndsAt  DateTime?      @map("appeal_window_ends_at")
+  receivedAt          DateTime       @default(now()) @map("received_at")
+  decidedById         String?        @map("decided_by_id")
+  decision            String?
+  decidedAt           DateTime?      @map("decided_at")
+  claim               Claim          @relation(fields: [claimId], references: [id])
+  reasons             DenialReason[]
+  appeals             Appeal[]
+
+  @@index([facilityId, receivedAt])
+  @@index([claimId])
+  @@map("denial")
+}
+
+model DenialReason {
+  id          String         @id @default(cuid())
+  facilityId  String         @map("facility_id")
+  denialId    String         @map("denial_id")
+  category    DenialCategory
+  detail      String?
+  amount      Decimal?       @db.Decimal(14, 2)
+  claimItemId String?        @map("claim_item_id")
+  denial      Denial         @relation(fields: [denialId], references: [id], onDelete: Cascade)
+
+  @@index([facilityId, category])
+  @@index([denialId])
+  @@map("denial_reason")
+}
+
+model Appeal {
+  id                String          @id @default(cuid())
+  facilityId        String          @map("facility_id")
+  denialId          String          @map("denial_id")
+  appealNumber      String          @map("appeal_number")
+  state             AppealState     @default(DRAFT)
+  appealedAmount    Decimal         @map("appealed_amount") @db.Decimal(14, 2)
+  groundsText       String          @map("grounds_text")
+  clauseArgument    String?         @map("clause_argument")
+  evidenceDocIds    String[]        @map("evidence_doc_ids")
+  medicalSignedById String?         @map("medical_signed_by_id")
+  submittedAt       DateTime?       @map("submitted_at")
+  dueAt             DateTime?       @map("due_at")
+  denial            Denial          @relation(fields: [denialId], references: [id])
+  outcomes          AppealOutcome[]
+
+  @@unique([facilityId, appealNumber])
+  @@index([denialId])
+  @@map("appeal")
+}
+
+model AppealOutcome {
+  id              String      @id @default(cuid())
+  facilityId      String      @map("facility_id")
+  appealId        String      @map("appeal_id")
+  result          AppealState
+  recoveredAmount Decimal?    @map("recovered_amount") @db.Decimal(14, 2)
+  receivedAt      DateTime    @default(now()) @map("received_at")
+  rawResponse     Json?       @map("raw_response")
+  appeal          Appeal      @relation(fields: [appealId], references: [id], onDelete: Cascade)
+
+  @@index([appealId])
+  @@map("appeal_outcome")
+}
+
+// ═══════════════════════════════════════════════════════════════════
+//  7 · MONEY
+// ═══════════════════════════════════════════════════════════════════
+
+model Bill {
+  id             String         @id @default(cuid())
+  facilityId     String         @map("facility_id")
+  caseId         String?        @map("case_id")
+  admissionId    String         @map("admission_id")
+  billNumber     String         @map("bill_number")
+  isInterim      Boolean        @default(true) @map("is_interim")
+  isFinal        Boolean        @default(false) @map("is_final")
+  grossAmount    Decimal        @map("gross_amount") @db.Decimal(14, 2)
+  discount       Decimal        @default(0) @db.Decimal(14, 2)
+  netAmount      Decimal        @map("net_amount") @db.Decimal(14, 2)
+  validationJson Json           @default("{}") @map("validation_json")
+  finalisedAt    DateTime?      @map("finalised_at")
+  case           InsuranceCase? @relation(fields: [caseId], references: [id])
+  admission      Admission      @relation(fields: [admissionId], references: [id])
+  items          BillItem[]
+
+  @@unique([facilityId, billNumber])
+  @@index([facilityId, caseId])
+  @@map("bill")
+}
+
+model BillItem {
+  id               String         @id @default(cuid())
+  facilityId       String         @map("facility_id")
+  billId           String         @map("bill_id")
+  serviceCode      String?        @map("service_code")
+  description      String
+  category         String?
+  quantity         Decimal        @default(1) @db.Decimal(10, 2)
+  unitRate         Decimal        @map("unit_rate") @db.Decimal(14, 2)
+  amount           Decimal        @db.Decimal(14, 2)
+  payability       ItemPayability @default(PAYABLE)
+  payabilityRuleId String?        @map("payability_rule_id")
+  packageId        String?        @map("package_id")
+  tariffId         String?        @map("tariff_id")
+  occurredAt       DateTime?      @map("occurred_at")
+  bill             Bill           @relation(fields: [billId], references: [id], onDelete: Cascade)
+
+  @@index([billId])
+  @@index([facilityId, serviceCode])
+  @@map("bill_item")
+}
+
+model PatientLiability {
+  id             String    @id @default(cuid())
+  facilityId     String    @map("facility_id")
+  caseId         String    @map("case_id")
+  computedAt     DateTime  @default(now()) @map("computed_at")
+  totalLiability Decimal   @map("total_liability") @db.Decimal(14, 2)
+  breakdownJson  Json      @default("[]") @map("breakdown_json")
+  isEstimate     Boolean   @default(true) @map("is_estimate")
+  communicatedAt DateTime? @map("communicated_at")
+
+  @@index([facilityId, caseId])
+  @@map("patient_liability")
+}
+
+model Payment {
+  id              String               @id @default(cuid())
+  facilityId      String               @map("facility_id")
+  caseId          String?              @map("case_id")
+  claimId         String?              @map("claim_id")
+  payerId         String               @map("payer_id")
+  state           PaymentState         @default(EXPECTED)
+  expectedAmount  Decimal?             @map("expected_amount") @db.Decimal(14, 2)
+  advisedAmount   Decimal?             @map("advised_amount") @db.Decimal(14, 2)
+  receivedAmount  Decimal?             @map("received_amount") @db.Decimal(14, 2)
+  receivedAt      DateTime?            @map("received_at")
+  case            InsuranceCase?       @relation(fields: [caseId], references: [id])
+  claim           Claim?               @relation(fields: [claimId], references: [id])
+  transactions    PaymentTransaction[]
+  reconciliations Reconciliation[]
+  shortPayments   ShortPayment[]
+
+  @@index([facilityId, state])
+  @@index([claimId])
+  @@map("payment")
+}
+
+model PaymentAdvice {
+  id           String    @id @default(cuid())
+  facilityId   String    @map("facility_id")
+  payerId      String    @map("payer_id")
+  adviceNumber String?   @map("advice_number")
+  adviceDate   DateTime? @map("advice_date") @db.Date
+  totalAmount  Decimal   @map("total_amount") @db.Decimal(14, 2)
+  documentId   String?   @map("document_id")
+  parsedJson   Json      @default("{}") @map("parsed_json")
+  lineCount    Int?      @map("line_count")
+  matchedCount Int?      @map("matched_count")
+  ingestedAt   DateTime  @default(now()) @map("ingested_at")
+
+  @@index([facilityId, payerId, adviceDate])
+  @@map("payment_advice")
+}
+
+model PaymentTransaction {
+  id         String     @id @default(cuid())
+  facilityId String     @map("facility_id")
+  paymentId  String     @map("payment_id")
+  amount     Decimal    @db.Decimal(14, 2)
+  valueDate  DateTime?  @map("value_date") @db.Date
+  utrId      String?    @map("utr_id")
+  adviceId   String?    @map("advice_id")
+  payment    Payment    @relation(fields: [paymentId], references: [id], onDelete: Cascade)
+  utr        UtrRecord? @relation(fields: [utrId], references: [id])
+
+  @@index([paymentId])
+  @@map("payment_transaction")
+}
+
+model UtrRecord {
+  id           String               @id @default(cuid())
+  facilityId   String               @map("facility_id")
+  utr          String
+  bankAccount  String?              @map("bank_account")
+  amount       Decimal              @db.Decimal(14, 2)
+  creditedAt   DateTime             @map("credited_at")
+  narration    String?
+  payerIdGuess String?              @map("payer_id_guess")
+  isMatched    Boolean              @default(false) @map("is_matched")
+  transactions PaymentTransaction[]
+
+  @@unique([facilityId, utr])
+  @@index([facilityId, isMatched, creditedAt])
+  @@map("utr_record")
+}
+
+model Reconciliation {
+  id              String     @id @default(cuid())
+  facilityId      String     @map("facility_id")
+  paymentId       String     @map("payment_id")
+  claimId         String?    @map("claim_id")
+  state           ReconState @default(PENDING)
+  approvedAmount  Decimal?   @map("approved_amount") @db.Decimal(14, 2)
+  claimedAmount   Decimal?   @map("claimed_amount") @db.Decimal(14, 2)
+  receivedAmount  Decimal?   @map("received_amount") @db.Decimal(14, 2)
+  variance        Decimal?   @db.Decimal(14, 2)
+  attributionJson Json       @default("[]") @map("attribution_json")
+  reconciledAt    DateTime?  @map("reconciled_at")
+  reconciledById  String?    @map("reconciled_by_id")
+  payment         Payment    @relation(fields: [paymentId], references: [id])
+
+  @@index([facilityId, state])
+  @@map("reconciliation")
+}
+
+model ShortPayment {
+  id             String   @id @default(cuid())
+  facilityId     String   @map("facility_id")
+  paymentId      String   @map("payment_id")
+  shortfall      Decimal  @db.Decimal(14, 2)
+  isExplained    Boolean  @default(false) @map("is_explained")
+  explanation    String?
+  detectedAt     DateTime @default(now()) @map("detected_at")
+  recoveryTaskId String?  @map("recovery_task_id")
+  payment        Payment  @relation(fields: [paymentId], references: [id])
+
+  @@index([facilityId, isExplained])
+  @@map("short_payment")
+}
+
+model RecoveryTask {
+  id              String    @id @default(cuid())
+  facilityId      String    @map("facility_id")
+  caseId          String?   @map("case_id")
+  kind            String
+  amount          Decimal   @db.Decimal(14, 2)
+  recoveredAmount Decimal?  @map("recovered_amount") @db.Decimal(14, 2)
+  basisJson       Json      @default("{}") @map("basis_json")
+  state           TaskState @default(OPEN)
+  ownerUserId     String?   @map("owner_user_id")
+  dueAt           DateTime? @map("due_at")
+  closedAt        DateTime? @map("closed_at")
+
+  @@index([facilityId, state, dueAt])
+  @@map("recovery_task")
+}
+
+model WriteOff {
+  id           String   @id @default(cuid())
+  facilityId   String   @map("facility_id")
+  caseId       String   @map("case_id")
+  amount       Decimal  @db.Decimal(14, 2)
+  reason       String
+  category     String?
+  approvedById String   @map("approved_by_id")
+  approvedAt   DateTime @default(now()) @map("approved_at")
+
+  @@index([facilityId, approvedAt])
+  @@map("write_off")
+}
+
+// ═══════════════════════════════════════════════════════════════════
+//  8 · PLATFORM
+// ═══════════════════════════════════════════════════════════════════
+
+model Document {
+  id              String             @id @default(cuid())
+  facilityId      String             @map("facility_id")
+  caseId          String?            @map("case_id")
+  admissionId     String?            @map("admission_id")
+  type            DocumentType
+  title           String?
+  currentVersion  Int                @default(1) @map("current_version")
+  scanState       ScanState          @default(PENDING) @map("scan_state")
+  extractionState ExtractionState    @default(PENDING) @map("extraction_state")
+  extractedJson   Json               @default("{}") @map("extracted_json")
+  retentionClass  String?            @map("retention_class")
+  purgeAfter      DateTime?          @map("purge_after")
+  uploadedById    String?            @map("uploaded_by_id")
+  createdAt       DateTime           @default(now()) @map("created_at")
+  versions        DocumentVersion[]
+  preAuthLinks    PreAuthDocument[]
+  claimLinks      ClaimDocument[]
+  clinicalLinks   ClinicalDocument[]
+
+  @@index([facilityId, caseId])
+  @@index([facilityId, type])
+  @@map("document")
+}
+
+model DocumentVersion {
+  id           String    @id @default(cuid())
+  facilityId   String    @map("facility_id")
+  documentId   String    @map("document_id")
+  version      Int
+  storageKey   String    @map("storage_key")
+  sha256       String
+  sizeBytes    Int       @map("size_bytes")
+  mimeType     String    @map("mime_type")
+  scanState    ScanState @default(PENDING) @map("scan_state")
+  scanDetail   String?   @map("scan_detail")
+  uploadedById String?   @map("uploaded_by_id")
+  createdAt    DateTime  @default(now()) @map("created_at")
+  document     Document  @relation(fields: [documentId], references: [id], onDelete: Cascade)
+
+  @@unique([documentId, version])
+  @@index([sha256])
+  @@map("document_version")
+}
+
+model Task {
+  id            String         @id @default(cuid())
+  facilityId    String         @map("facility_id")
+  caseId        String?        @map("case_id")
+  kind          String
+  title         String
+  description   String?
+  state         TaskState      @default(OPEN)
+  priority      TaskPriority   @default(NORMAL)
+  amountAtStake Decimal?       @map("amount_at_stake") @db.Decimal(14, 2)
+  assigneeId    String?        @map("assignee_id")
+  departmentId  String?        @map("department_id")
+  dueAt         DateTime?      @map("due_at")
+  completedAt   DateTime?      @map("completed_at")
+  contextJson   Json           @default("{}") @map("context_json")
+  createdAt     DateTime       @default(now()) @map("created_at")
+  case          InsuranceCase? @relation(fields: [caseId], references: [id])
+  assignee      User?          @relation("TaskAssignee", fields: [assigneeId], references: [id])
+
+  @@index([facilityId, assigneeId, state, dueAt])
+  @@index([facilityId, state, priority, dueAt])
+  @@index([caseId])
+  @@map("task")
+}
+
+model SlaClock {
+  id          String         @id @default(cuid())
+  facilityId  String         @map("facility_id")
+  caseId      String?        @map("case_id")
+  subjectType String         @map("subject_type")
+  subjectId   String         @map("subject_id")
+  kind        SlaKind
+  state       SlaState       @default(RUNNING)
+  startedAt   DateTime       @map("started_at")
+  deadlineAt  DateTime       @map("deadline_at")
+  warnAt      DateTime       @map("warn_at")
+  escalateAt  DateTime       @map("escalate_at")
+  stoppedAt   DateTime?      @map("stopped_at")
+  breachedAt  DateTime?      @map("breached_at")
+  source      String?
+  case        InsuranceCase? @relation(fields: [caseId], references: [id])
+  escalations Escalation[]
+
+  @@index([facilityId, state, deadlineAt])
+  @@index([subjectType, subjectId])
+  @@map("sla_clock")
+}
+
+model Escalation {
+  id               String    @id @default(cuid())
+  facilityId       String    @map("facility_id")
+  slaClockId       String    @map("sla_clock_id")
+  level            Int
+  target           String
+  raisedAt         DateTime  @default(now()) @map("raised_at")
+  acknowledgedAt   DateTime? @map("acknowledged_at")
+  acknowledgedById String?   @map("acknowledged_by_id")
+  actionNote       String?   @map("action_note")
+  slaClock         SlaClock  @relation(fields: [slaClockId], references: [id], onDelete: Cascade)
+
+  @@index([slaClockId])
+  @@map("escalation")
+}
+
+model Notification {
+  id          String                 @id @default(cuid())
+  facilityId  String                 @map("facility_id")
+  caseId      String?                @map("case_id")
+  recipientId String?                @map("recipient_id")
+  eventType   String                 @map("event_type")
+  title       String
+  body        String?
+  payload     Json                   @default("{}")
+  createdAt   DateTime               @default(now()) @map("created_at")
+  deliveries  NotificationDelivery[]
+
+  @@index([facilityId, recipientId, createdAt])
+  @@map("notification")
+}
+
+model NotificationDelivery {
+  id             String              @id @default(cuid())
+  facilityId     String              @map("facility_id")
+  notificationId String              @map("notification_id")
+  channel        NotificationChannel
+  destination    String?
+  state          DeliveryState       @default(QUEUED)
+  attempts       Int                 @default(0)
+  providerRef    String?             @map("provider_ref")
+  sentAt         DateTime?           @map("sent_at")
+  failureReason  String?             @map("failure_reason")
+  notification   Notification        @relation(fields: [notificationId], references: [id], onDelete: Cascade)
+
+  @@index([notificationId])
+  @@index([facilityId, state])
+  @@map("notification_delivery")
+}
+
+model Rule {
+  id               String        @id @default(cuid())
+  facilityId       String?       @map("facility_id")
+  payerId          String?       @map("payer_id")
+  kind             RuleKind
+  key              String
+  name             String
+  isActive         Boolean       @default(true) @map("is_active")
+  currentVersionId String?       @map("current_version_id")
+  versions         RuleVersion[]
+
+  @@unique([facilityId, payerId, kind, key])
+  @@index([kind, isActive])
+  @@map("rule")
+}
+
+model RuleVersion {
+  id          String    @id @default(cuid())
+  facilityId  String?   @map("facility_id")
+  ruleId      String    @map("rule_id")
+  version     Int
+  definition  Json
+  fixtures    Json      @default("[]")
+  createdById String?   @map("created_by_id")
+  createdAt   DateTime  @default(now()) @map("created_at")
+  activatedAt DateTime? @map("activated_at")
+  rule        Rule      @relation(fields: [ruleId], references: [id], onDelete: Cascade)
+
+  @@unique([ruleId, version])
+  @@map("rule_version")
+}
+
+model AuditLog {
+  id           String   @id @default(cuid())
+  facilityId   String   @map("facility_id")
+  sequence     BigInt
+  occurredAt   DateTime @default(now()) @map("occurred_at")
+  actorUserId  String?  @map("actor_user_id")
+  actorRole    String?  @map("actor_role")
+  actorIp      String?  @map("actor_ip")
+  sessionId    String?  @map("session_id")
+  action       String
+  resourceType String   @map("resource_type")
+  resourceId   String?  @map("resource_id")
+  caseId       String?  @map("case_id")
+  changesJson  Json?    @map("changes_json")
+  reason       String?
+  traceId      String?  @map("trace_id")
+  prevHash     String?  @map("prev_hash")
+  hash         String
+
+  @@unique([facilityId, sequence])
+  @@index([facilityId, occurredAt])
+  @@index([actorUserId, occurredAt])
+  @@index([caseId])
+  @@index([resourceType, resourceId])
+  @@map("audit_log")
+}
+
+model ConsentRecord {
+  id            String         @id @default(cuid())
+  facilityId    String         @map("facility_id")
+  caseId        String?        @map("case_id")
+  patientId     String         @map("patient_id")
+  purpose       ConsentPurpose
+  state         ConsentState   @default(GRANTED)
+  noticeVersion String         @map("notice_version")
+  capturedVia   String         @map("captured_via")
+  capturedById  String?        @map("captured_by_id")
+  grantedAt     DateTime       @default(now()) @map("granted_at")
+  withdrawnAt   DateTime?      @map("withdrawn_at")
+  evidenceDocId String?        @map("evidence_doc_id")
+  case          InsuranceCase? @relation(fields: [caseId], references: [id])
+
+  @@index([facilityId, patientId, purpose])
+  @@map("consent_record")
+}
+
+model AiInvocation {
+  id           String    @id @default(cuid())
+  facilityId   String    @map("facility_id")
+  caseId       String?   @map("case_id")
+  service      String
+  modelKey     String    @map("model_key")
+  modelVersion String    @map("model_version")
+  promptRef    String?   @map("prompt_ref")
+  inputRef     String?   @map("input_ref")
+  output       Json      @default("{}")
+  confidence   Decimal?  @db.Decimal(4, 3)
+  latencyMs    Int?      @map("latency_ms")
+  outcome      AiOutcome @default(PENDING_REVIEW)
+  reviewedById String?   @map("reviewed_by_id")
+  reviewedAt   DateTime? @map("reviewed_at")
+  createdAt    DateTime  @default(now()) @map("created_at")
+
+  @@index([facilityId, service, createdAt])
+  @@index([caseId])
+  @@map("ai_invocation")
+}
+
+model IntegrationChannel {
+  id            String             @id @default(cuid())
+  facilityId    String             @map("facility_id")
+  payerId       String?            @map("payer_id")
+  kind          Channel
+  priority      Int                @default(100)
+  state         ChannelStatus      @default(HEALTHY)
+  configJson    Json               @default("{}") @map("config_json")
+  secretRef     String?            @map("secret_ref")
+  lastHealthyAt DateTime?          @map("last_healthy_at")
+  payer         Payer?             @relation(fields: [payerId], references: [id])
+  errors        IntegrationError[]
+
+  @@index([facilityId, payerId, priority])
+  @@map("integration_channel")
+}
+
+model IntegrationError {
+  id            String             @id @default(cuid())
+  facilityId    String             @map("facility_id")
+  channelId     String             @map("channel_id")
+  caseId        String?            @map("case_id")
+  direction     String
+  operation     String
+  correlationId String?            @map("correlation_id")
+  attempt       Int                @default(1)
+  errorCode     String?            @map("error_code")
+  errorDetail   Json?              @map("error_detail")
+  payloadRef    String?            @map("payload_ref")
+  isResolved    Boolean            @default(false) @map("is_resolved")
+  occurredAt    DateTime           @default(now()) @map("occurred_at")
+  channel       IntegrationChannel @relation(fields: [channelId], references: [id])
+
+  @@index([facilityId, isResolved, occurredAt])
+  @@index([correlationId])
+  @@map("integration_error")
+}
+
+// Gap-free per-facility counters (case numbers, pre-auth references, audit
+// sequence). One row per (facility, key); incremented inside the caller's
+// transaction so a rolled-back write does not burn a number.
+model NumberSequence {
+  id         String @id @default(cuid())
+  facilityId String @map("facility_id")
+  key        String
+  value      Int    @default(0)
+
+  @@unique([facilityId, key])
+  @@map("number_sequence")
+}
+
+model OutboxEvent {
+  id            String    @id @default(cuid())
+  facilityId    String    @map("facility_id")
+  aggregateType String    @map("aggregate_type")
+  aggregateId   String    @map("aggregate_id")
+  type          String
+  payload       Json
+  traceId       String?   @map("trace_id")
+  createdAt     DateTime  @default(now()) @map("created_at")
+  publishedAt   DateTime? @map("published_at")
+  attempts      Int       @default(0)
+  lastError     String?   @map("last_error")
+
+  @@index([publishedAt, createdAt])
+  @@index([aggregateType, aggregateId])
+  @@map("outbox_event")
+}
